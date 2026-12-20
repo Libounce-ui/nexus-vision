@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26   # Xcode 26.x ; macos-latest pointe aussi vers macos-26 depuis juin 2026
-    timeout-minutes: 40
+    timeout-minutes: 90
     defaults:
       run:
         shell: bash   # active « -eo pipefail » : un échec avant un `| tee` fait échouer l'étape
@@ -108,6 +108,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             build > xcodebuild.log 2>&1 || { grep -E "error:" -A3 xcodebuild.log | head -80; tail -30 xcodebuild.log; exit 1; }
           grep -E "warning:" xcodebuild.log | sort -u | head -40 || true
           grep -q "BUILD SUCCEEDED" xcodebuild.log
@@ -156,6 +157,18 @@ jobs:
         with:
           name: NexusVision-ipa
           path: NexusVision.ipa
+
+      - name: Publier la pré-version « latest »
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest NexusVision.ipa \
+            --prerelease \
+            --target "${GITHUB_SHA}" \
+            --title "Nexus Vision — dernière compilation" \
+            --notes "IPA non signée compilée depuis ${GITHUB_SHA::7}. À installer avec AltStore (voir docs/INSTALL_ALTSTORE.md)."
 
       - name: Essai de lancement sur simulateur iPad (sans caméra)
         run: |
@@ -244,15 +257,3 @@ jobs:
             shots/
             diagnostics/
           if-no-files-found: ignore
-
-      - name: Publier la pré-version « latest »
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest NexusVision.ipa \
-            --prerelease \
-            --target "${GITHUB_SHA}" \
-            --title "Nexus Vision — dernière compilation" \
-            --notes "IPA non signée compilée depuis ${GITHUB_SHA::7}. À installer avec AltStore (voir docs/INSTALL_ALTSTORE.md)."
