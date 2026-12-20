@@ -243,7 +243,8 @@ jobs:
           cp ../build/reports/eval_head_v3.md .
           ls -lh
         env:
-          NOTE_LIC: ${{ inputs.licenses == 'strict' && 'Images retenues : licences CC BY 2.0 (id 4), sans restriction connue (id 7), gouvernement américain (id 8).' || 'ATTENTION : toutes licences (y compris non commerciales) : ne pas redistribuer.' }}
+          NOTE_LIC: >-
+            ${{ inputs.licenses == 'strict' && 'Images retenues : licences CC BY 2.0 (id 4), sans restriction connue (id 7), gouvernement américain (id 8).' || 'ATTENTION : toutes licences (y compris non commerciales) : ne pas redistribuer.' }}
 
       - name: Artefact Vocabulary v3
         uses: actions/upload-artifact@v4

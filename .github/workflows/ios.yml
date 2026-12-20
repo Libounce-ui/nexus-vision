@@ -174,6 +174,7 @@ jobs:
             --notes "IPA non signée compilée depuis ${GITHUB_SHA::7}. À installer avec AltStore (voir docs/INSTALL_ALTSTORE.md)."
 
       - name: Essai de lancement sur simulateur iPad (sans caméra)
+        timeout-minutes: 60
         run: |
           set -x
           xcodebuild -project NexusVision.xcodeproj -scheme NexusVision -configuration Debug \
@@ -186,32 +187,35 @@ jobs:
           mkdir -p shots
           # Vérifie que l'app tourne encore (sortie capturée d'abord : `grep -q` + pipefail donne de faux échecs).
           alive() { local l; l=$(xcrun simctl spawn "$1" launchctl list); echo "$l" | grep -q "$BID" || { echo "::error::L'app s'est arrêtée ($2)"; exit 1; }; }
-          shoot() { xcrun simctl io "$1" screenshot "shots/$2.png"; }
+          # Garde-fous : sur les runners du dépôt public, `simctl launch` s'est déjà bloqué > 1 h.
+          lim() { local s=$1; shift; perl -e 'alarm shift @ARGV; exec @ARGV' "$s" "$@"; }
+          launch() { lim 120 xcrun simctl launch "$@" || echo "::warning::lancement bloqué ou échoué : $*"; }
+          shoot() { lim 60 xcrun simctl io "$1" screenshot "shots/$2.png" || echo "::warning::capture $2 impossible"; }
           for D in "$DEV" "$PHONE"; do
             xcrun simctl boot "$D" || true; xcrun simctl bootstatus "$D" -b
             xcrun simctl install "$D" "$APP"
           done
           # 1) Premier lancement : écran de consentement
-          xcrun simctl launch "$DEV" $BID; sleep 8; shoot "$DEV" 1-ipad-consentement; alive "$DEV" "consentement"
+          launch "$DEV" $BID; sleep 8; shoot "$DEV" 1-ipad-consentement; alive "$DEV" "consentement"
           # 2) Consentement accepté : sans caméra → écran d'erreur caméra
-          xcrun simctl terminate "$DEV" $BID || true
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
           xcrun simctl spawn "$DEV" defaults write $BID nexus.consentAccepted.v1 -bool YES
           xcrun simctl privacy "$DEV" grant camera $BID || true
-          xcrun simctl launch "$DEV" $BID; sleep 8; shoot "$DEV" 2-ipad-sans-camera; alive "$DEV" "sans caméra"
+          launch "$DEV" $BID; sleep 8; shoot "$DEV" 2-ipad-sans-camera; alive "$DEV" "sans caméra"
           # 3) Mode démo (simulation) : HUD complet avec mains synthétiques
-          xcrun simctl terminate "$DEV" $BID || true
-          xcrun simctl launch "$DEV" $BID -NexusDemo; sleep 6; shoot "$DEV" 3-ipad-demo-a
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo; sleep 6; shoot "$DEV" 3-ipad-demo-a
           sleep 4; shoot "$DEV" 4-ipad-demo-b; alive "$DEV" "démo iPad"
-          xcrun simctl launch "$PHONE" $BID -NexusDemo; sleep 8; shoot "$PHONE" 5-iphone-demo; alive "$PHONE" "démo iPhone"
+          launch "$PHONE" $BID -NexusDemo; sleep 8; shoot "$PHONE" 5-iphone-demo; alive "$PHONE" "démo iPhone"
           # 3b) Sous-titres simulés (v0.4, aucune autorisation micro en démo)
-          xcrun simctl terminate "$DEV" $BID || true
-          xcrun simctl launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo; sleep 8; shoot "$DEV" 6-ipad-sous-titres; alive "$DEV" "sous-titres"
-          xcrun simctl terminate "$DEV" $BID || true
-          xcrun simctl launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo -NexusCaptionsSummary; sleep 9; shoot "$DEV" 7-ipad-resume-reunion
-          xcrun simctl terminate "$PHONE" $BID || true
-          xcrun simctl launch "$PHONE" $BID -NexusDemo -NexusCaptionsDemo -NexusCaptionsPanel; sleep 9; shoot "$PHONE" 8-iphone-transcription
-          xcrun simctl terminate "$DEV" $BID || true
-          xcrun simctl terminate "$PHONE" $BID || true
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo; sleep 8; shoot "$DEV" 6-ipad-sous-titres; alive "$DEV" "sous-titres"
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo -NexusCaptionsSummary; sleep 9; shoot "$DEV" 7-ipad-resume-reunion
+          lim 30 xcrun simctl terminate "$PHONE" $BID || true
+          launch "$PHONE" $BID -NexusDemo -NexusCaptionsDemo -NexusCaptionsPanel; sleep 9; shoot "$PHONE" 8-iphone-transcription
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          lim 30 xcrun simctl terminate "$PHONE" $BID || true
           # 4) Vraies photos : pipeline complet (détecteur YOLOX, mains, contour) + capture diagnostic automatique
           mkdir -p diagnostics
           DATA=$(xcrun simctl get_app_container "$DEV" $BID data)
@@ -223,13 +227,13 @@ jobs:
             [ -z "$url" ] && continue
             n=$((n+1)); f="photo$n.jpg"
             [ -f "$DATA/Documents/$f" ] || curl -sfL "$url" -o "$DATA/Documents/$f" || { echo "::warning::téléchargement impossible $url"; continue; }
-            xcrun simctl terminate "$DEV" $BID || true
+            lim 30 xcrun simctl terminate "$DEV" $BID || true
             rm -rf "$DATA/Documents/Diagnostics"
             if [ -n "$point" ]; then
-              xcrun simctl launch "$DEV" $BID -NexusImage "$DATA/Documents/$f" -NexusSelectPoint "$point" -NexusAutoDiagnostic
+              launch "$DEV" $BID -NexusImage "$DATA/Documents/$f" -NexusSelectPoint "$point" -NexusAutoDiagnostic
               sleep 36
             else
-              xcrun simctl launch "$DEV" $BID -NexusImage "$DATA/Documents/$f" -NexusAutoDiagnostic
+              launch "$DEV" $BID -NexusImage "$DATA/Documents/$f" -NexusAutoDiagnostic
               sleep 20
             fi
             shoot "$DEV" "6-photo$n"; alive "$DEV" "photo $n"
