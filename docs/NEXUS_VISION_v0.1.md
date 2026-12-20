@@ -1,0 +1,123 @@
+# Nexus Vision v0.1 — périmètre, décisions, essais
+
+**Statut : prototype logiciel.** Ce n'est ni un produit validé ni une mesure sur matériel tant que les essais ci-dessous
+n'ont pas été faits sur l'iPad Pro M4 et l'iPhone 12. Toutes les valeurs cibles sont des hypothèses à mesurer.
+
+## Pourquoi iOS d'abord (écart assumé avec PLAN_ANDROID.md)
+
+PLAN_ANDROID.md prévoyait Android. Le matériel disponible est un iPad Pro M4 11" et un iPhone 12, sans Mac.
+Décision (19/12/2026) : premier prototype de perception en **Swift/SwiftUI natif**, compilé sur GitHub Actions,
+installé avec AltStore. Le cœur `NexusCore` (règles, minuteur, mémoire, géométrie, gestes) est en Swift pur et ne
+dépend d'aucun framework Apple : il reste portable et sert de référence de comportement pour un futur portage Android.
+Les lots et critères de PLAN_ANDROID.md restent la référence fonctionnelle.
+
+## Ce que fait la v0.1
+
+| Fonction | Implémentation | État |
+|---|---|---|
+| Caméra plein écran avant/arrière, portrait/paysage | AVFoundation, `RotationCoordinator` iOS 17 | Prototype |
+| Interface HUD transparente originale | SwiftUI | Prototype |
+| Détection et suivi de 2 mains, squelette 21 points | Vision `VNDetectHumanHandPoseRequest` + suivi d'identifiants et filtre One-Euro (NexusCore) | Prototype |
+| Gestes : main ouverte, poing, pointer, pincer, V, pouce levé | Règles géométriques (NexusCore) | Prototype, seuils à régler |
+| « Clic aérien » : pincer pour sélectionner | Évènement `pinchBegan` stabilisé | Prototype — simule le futur regard + confirmation |
+| Sélection tactile : toucher un objet ou tracer un rectangle | Saillance d'objet Vision sous le doigt, sinon carré | Prototype |
+| Suivi de l'objet sélectionné | `VNTrackObjectRequest`, abandon si confiance < 0,3, jamais de réattribution | Prototype |
+| « Qu'est-ce que c'est ? » / « À quoi ça sert ? » | Classifieur intégré `VNClassifyImageRequest` + fiches françaises génériques, abstention si doute | Prototype |
+| Minuteur (« lance un minuteur de cinq minutes »), annulation, confirmation avant remplacement | Règles françaises locales (NexusCore) | Prototype |
+| Mouvement de l'appareil | Core Motion : niveau stable / mouvement / rapide + horizon | Indicateur seulement (pas encore de compensation) |
+| Mémoire de contexte 5 s | Tampon circulaire RAM, 150 observations max, purgé à l'arrêt et en arrière-plan | Prototype |
+| Mesures | FPS caméra et analyse, latence capture → résultat p50/p95, temps Vision, état thermique | Prototype |
+| Mode démo (simulation) | Mains et cible synthétiques passant par le même pipeline, badge ambre « SIMULATION », sans caméra | Outil de démonstration et de test (CI) — n'est pas une mesure |
+| Vie privée | Consentement au 1er lancement, indicateur caméra active, arrêt immédiat, aucun réseau, aucune écriture d'image | Prototype |
+
+Hors périmètre v0.1 : voix (v0.5), YOLO/détection multi-objets (v0.2), compensation du mouvement (v0.3),
+modèles génératifs ou distants, lunettes.
+
+## Décisions techniques
+
+- **Frameworks Apple uniquement.** Pas de YOLO (licence Ultralytics AGPL-3.0/Enterprise à qualifier avant toute
+  distribution) ni de MediaPipe pour la v0.1 : Vision fournit mains, saillance, suivi et classification sur l'appareil,
+  sans téléchargement ni licence tierce. YOLO converti en Core ML reste le candidat v0.2 après vérification de licence.
+- **Le classifieur Apple** reconnaît des catégories génériques (en anglais), traduites et reliées à ~30 fiches.
+  Il ne lit pas d'étiquette, ne déduit pas de contenu, et les catégories de personnes sont filtrées.
+- **Repère unique** : coordonnées normalisées haut-gauche de l'image droite ; conversions isolées et testées.
+- **Cadence** : 15 analyses/s par défaut (réglable 10/15/30) ; une seule analyse en vol, images en retard ignorées ;
+  baisse automatique à 10/s si l'état thermique devient « sérieux ».
+- **Swift 5 language mode**, iOS 17 minimum, universel iPhone/iPad.
+
+## Essais à mener sur appareil (à remplir)
+
+Consigner pour chaque essai : appareil, version d'iOS, cadence, lumière, durée.
+
+| # | Essai | Critère proposé | iPad M4 | iPhone 12 |
+|---|---|---|---|---|
+| 1 | Installation propre via AltStore, premier lancement en mode avion | L'app démarre, consentement puis caméra | | |
+| 2 | Refus de la caméra puis autorisation via Réglages | Écran explicatif, reprise sans relancer | | |
+| 3 | Toucher une tasse / une bouteille / un livre (10 fois chacun) | ≥ 8/10 bonnes catégories ou abstention, 0 affirmation fausse répétée | | |
+| 4 | « Qu'est-ce que c'est ? » puis « À quoi ça sert ? » | Réponse de fiche cohérente | | |
+| 5 | « Lance un minuteur de cinq minutes », remplacement, annulation | Confirmation demandée, annulation effective | | |
+| 6 | Mains : 2 mains, chaque geste 10 fois | Geste correct ≥ 8/10, identifiants stables | | |
+| 7 | Pincer pour sélectionner | Sélection au point pincé, pas de double déclenchement | | |
+| 8 | Suivi d'un objet déplacé lentement puis caché | Suit, puis « cible perdue » sans changer d'objet | | |
+| 9 | Latence affichée après 1 min (p50 / p95) | À relever ; objectif exploratoire < 100 ms p95 | | |
+| 10 | 15 min caméra + analyse | Relever FPS, état thermique, batterie | | |
+| 11 | Passage en arrière-plan puis retour | Caméra coupée, mémoire purgée, reprise | | |
+
+## Prochaines versions
+
+v0.2 détection multi-objets (YOLO Core ML après licence) · v0.3 compensation du mouvement (gyroscope + flux optique) ·
+v0.4 requêtes temporelles sur la mémoire 5 s (« où était la tasse il y a 3 s ? ») · v0.5 voix à la demande ·
+v0.6+ routage de modèles (voir PLAN_ANDROID.md lot 5).
+
+---
+
+# v0.2 (20/12/2026) — suite aux premiers essais sur iPad Pro M4
+
+| Retour terrain v0.1 | Correction v0.2 |
+|---|---|
+| Matières (« bois ») au lieu d'objets | Détecteur **YOLOX-S** (Apache-2.0, 80 objets COCO) en Core ML ; 79 fiches françaises « à quoi ça sert » ; le classifieur Apple ne sert plus qu'en repli, filtré (plus de matières/scènes) |
+| Gros carré sur tout l'écran | Boîtes serrées du détecteur ; **contour réel** de l'objet sélectionné (masque d'avant-plan Vision) ; aucune boîte > 60 % de l'écran |
+| On ne sait pas ce qu'il identifie | Toutes les détections affichées en direct (« Tasse 82 % ») ; panneau Cible avec catégorie et usage |
+| Main droite pour n'importe quelle main | Latéralité calculée par Nexus : ordre des poignets quand les deux mains sont visibles (verdict mémorisé), sinon géométrie + vote ; réglage « Inverser » |
+| Pincer de loin ne marche pas | Le pincement choisit l'objet détecté sous les doigts ou le plus proche ; anneau de retour + message si rien |
+| Analyser à distance | **Capture diagnostic** sur demande (image + JSON), voir [DIAGNOSTIC.md](DIAGNOSTIC.md) ; **mode photo** |
+
+Vérifié en CI (simulateur iPad, CPU) : sur 5 photos COCO, l'app retrouve les objets attendus avec les mêmes scores
+que la référence PyTorch (souris 0,94, ordinateur 0,95, canapé 0,93, tasse 0,90…). Latence simulateur ~220 ms (CPU) :
+**à mesurer sur l'iPad** (Neural Engine). Le contour n'est pas disponible sur simulateur : à vérifier sur appareil.
+Limite connue : une seule main vue par la paume avec la caméra arrière peut être mal étiquetée (réglage « Inverser »).
+
+---
+
+# v0.3 (20/12/2026) — vocabulaire ouvert, apprentissage, Liquid Glass
+
+Retour terrain v0.2 : latence 35 ms sur iPad Pro M4 ; objets hors COCO → « matières » ; dépend de l'angle ; le
+pincement ne sélectionne pas ; la cible disparaît quand on regarde ailleurs ; pas de contour ; interface jugée laide.
+
+| Demande | v0.3 |
+|---|---|
+| Nommer précisément « énormément » d'objets, sans entraînement long | **SigLIP 2 B/16** (Google, Apache-2.0) : vocabulaire ouvert de **1 336 objets** (LVIS + objets modernes), fiche française pour chacun ; fusion avec YOLOX |
+| Entraîner très vite | **« Apprendre cet objet »** : 3 s en tournant l'objet → vecteurs mémorisés sur l'appareil (pas de réseau, pas de GPU, pas d'images stockées) ; « Pas ça ? » corrige le nom |
+| Plusieurs angles | vote sur plusieurs vecteurs par objet ; objets appris multi-angles |
+| Pincer pour sélectionner | point visé (anneau qui se remplit), objet survolé en surbrillance, sélection au pincement, déclencheur de secours |
+| La cible disparaît | **ré-identification** : la cible garde ses vecteurs et est retrouvée quand elle revient dans le champ |
+| Contour | **SAM 2.1 tiny** (Apple Core ML, Apache-2.0) + repli Vision |
+| Rapidité | ordonnanceur de charge (mesures par étage, chauffe) + panneau Performance |
+| Interface | refonte **Liquid Glass** (iOS 26, repli iOS 17) |
+
+## Mesuré (CI, pas sur appareil)
+
+- SigLIP 2 Core ML vs PyTorch : cosinus min 0,992 (poids 8 bits, 93 Mo).
+- LVIS v1 val, boîtes vérité terrain, 1 336 classes : top-1 **35,9 %**, top-5 **59,2 %** ; boîtes ≥ 64 px : top-1 **48,9 %**,
+  top-5 **76,3 %** (détails : [models/eval_siglip2.md](models/eval_siglip2.md)). Les petits objets restent faibles.
+- Photos de test : les objets reçoivent des noms précis (« Écran d'ordinateur », « Fauteuil à bascule », « Plateau »,
+  « Bibliothèque », « Réfrigérateur »…), quelques confusions (tasse → « verre à shot »).
+- SAM 2 en Python sur macOS : IoU 0,94 (boîte + point). **Dans l'app sur simulateur, le masque sort vide** (logits à 0) :
+  cause non résolue (piste : convolution transposée du décodeur sur le moteur Core ML du simulateur). Sur l'appareil,
+  l'échec retombe sur le contour Vision ; la console de diagnostic donne la raison exacte.
+- Simulateur CI sans Neural Engine : SigLIP ~1 s, SAM 2 ~3 s par appel. **Latence réelle à mesurer sur l'iPad.**
+
+## Limites connues
+
+- Quota GitHub Actions macOS du dépôt privé épuisé le 20/12 : CI arrêtée ; dernière IPA testée : release `v0.3-beta`.
+- IPA ~160 Mo (trois modèles).

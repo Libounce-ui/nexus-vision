@@ -1,0 +1,68 @@
+SigLIP2Image.mlpackage — contrat d'entrée/sortie pour Nexus Vision
+====================================================================================================
+Source : https://huggingface.co/google/siglip2-base-patch16-224 @ 75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2 (Apache-2.0), tour image seule.
+Conversion : scripts/convert_siglip2.py (coremltools, mlprogram, iOS 17+ ; précision : voir VÉRIFICATION).
+Généré par scripts/probe_sam2.py — ne pas éditer à la main.
+
+CONTRAT
+----------------------------------------------------------------------------------------------------
+Entrée `image` : image RGB 224x224. Le modèle applique x/127,5 - 1 (moyenne = écart-type = 0,5, comme
+  SiglipImageProcessor : redimensionnement bilinéaire 224x224 SANS recadrage central).
+  Recadrage de l'app : carré centré sur la boîte, côté = max(l, h) x 1,15, borné à l'image, zones hors
+  image en gris (128,128,128), puis 224x224 bilinéaire (scripts/models_v2_common.py, square_crop).
+Sortie `embedding` : Float32 [1, 768], norme L2 = 1 (normalisé dans le graphe). Similarité = produit
+  scalaire avec les lignes de Vocabulary/text_embeddings.f16 (déjà normalisées). Probabilité SigLIP :
+  sigmoïde(logitScale x cos + logitBias) avec les valeurs de Vocabulary/meta.json.
+
+VÉRIFICATION (cosinus PyTorch FP32 vs Core ML, 8 images COCO réelles, CPU_ONLY)
+----------------------------------------------------------------------------------------------------
+  fp16                  184.7 Mo   cos min 0.97850   moyen 0.98355
+  fp16+int8all           92.8 Mo   cos min 0.90659   moyen 0.94804
+  fp16+int8              92.9 Mo   cos min 0.97540   moyen 0.98253
+  mixed_res             185.2 Mo   cos min 0.97806   moyen 0.98353
+  mixed_res+int8all      92.9 Mo   cos min 0.90491   moyen 0.94794
+  mixed_res+int8         93.3 Mo   cos min 0.97547   moyen 0.98260
+  mixed_mm16            185.2 Mo   cos min 0.99543   moyen 0.99874
+  mixed_mm16+int8all     92.9 Mo   cos min 0.92167   moyen 0.96006
+  mixed_mm16+int8        93.4 Mo   cos min 0.99166   moyen 0.99771  <- RETENU
+  fp32                  369.3 Mo   cos min 1.00000   moyen 1.00000
+  fp32+int8all           93.2 Mo   cos min 0.92062   moyen 0.96094
+  fp32+int8              93.7 Mo   cos min 0.99848   moyen 0.99944
+  fp16 = calcul FP16 partout ; mixed_res = FP32 pour add, layer_norm, pow, real_div, reduce_l2_norm, reduce_max, reduce_mean, reduce_sum, rsqrt, softmax, sqrt, square ;
+  mixed_mm16 = FP16 seulement pour conv, einsum, linear, matmul, le reste en FP32 ;
+  fp32 = FP32 partout. +int8all = tous les poids >= 2048 valeurs en int8 linéaire symétrique par canal ;
+  +int8 = idem sauf les poids gardés en float par l'analyse de sensibilité : m.vision_model.embeddings.position_embedding.weight.
+  Seuil : cos min >= 0.99 ; première variante acceptable dans l'ordre de préférence (taille, FP16) retenue.
+  Conséquence appareil : les opérations FP32 ne tournent pas sur le Neural Engine (GPU/CPU) ;
+  la variante FP16 pure plafonne à cos ~0,98 (grandes activations de SigLIP) et n'a pas été retenue.
+  Versions : torch 2.7.0, transformers 4.53.3, coremltools 9.0
+
+SPÉCIFICATION CORE ML EXACTE
+----------------------------------------------------------------------------------------------------
+== SigLIP2Image.mlpackage
+  type : mlProgram ; specificationVersion 8
+  description : SigLIP 2 B/16-224, tour image. Entrée : image RGB 224x224 (recadrage carré de l'objet). Sortie : embedding Float32 [1,768] L2-normalisé, à comparer par produit scalaire aux vecteurs texte de Vocabulary/text_embeddings.f16.
+  auteur : Google (SigLIP 2, Apache-2.0) — conversion Core ML : Nexus Vision
+  licence (métadonnée) : Apache-2.0 (google/siglip2-base-patch16-224, https://huggingface.co/google/siglip2-base-patch16-224)
+  version : siglip2-base-patch16-224@75de2d55ec2d-mixed_mm16-compute+int8-per-channel-except-1-sensitive
+  meta[com.github.apple.coremltools.conversion_date] = 2026-12-20
+  meta[com.github.apple.coremltools.source] = torch==2.7.0
+  meta[com.github.apple.coremltools.source_dialect] = TorchScript
+  meta[com.github.apple.coremltools.version] = 9.0
+  meta[embedding] = get_image_features (MAP head), L2-normalized
+  meta[hf_model] = google/siglip2-base-patch16-224
+  meta[hf_revision] = 75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2
+  meta[normalization] = x/127.5 - 1 (mean 0.5, std 0.5), RGB
+  meta[weights] = mixed_mm16-compute+int8-per-channel-except-1-sensitive
+ENTRÉES
+  image: Image 224x224 RGB
+      description : Image RGB 224x224 (pixels 0-255 ; normalisés x/127,5 - 1 dans le modèle)
+SORTIES
+  embedding: MultiArray FLOAT32 forme [1, 768]
+      description : Float32 [1,768] L2-normalisé
+  opérations appliquées à `image` (opset CoreML7) :
+    [0] mul(x=image, y=[0.007843]) -> image__scaled__
+    [1] add(x=image__scaled__, y=[-1.,-1.,-1.]) -> image__biased__
+    [2] cast(dtype=image_to_fp16_dtype_0, x=image__biased__) -> image_to_fp16
+  taille du paquet : 93378798 octets (93.4 Mo)
+

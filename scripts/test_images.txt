@@ -1,0 +1,15 @@
+http://images.cocodataset.org/val2017/000000001503.jpg	laptop,mouse,keyboard,tv
+http://images.cocodataset.org/val2017/000000013923.jpg	couch,tv,chair,vase
+http://images.cocodataset.org/val2017/000000000139.jpg	tv,chair,bottle,person
+http://images.cocodataset.org/val2017/000000163611.jpg	cup,fork,pizza,dining table
+http://images.cocodataset.org/val2017/000000039769.jpg	cat,remote,couch
+# v0.3 : objets HORS des 80 classes COCO, avec point de sélection (3e colonne, normalisé haut-gauche x,y)
+# et objet attendu (4e colonne, indicatif). Points relevés à l'œil sur les images (vérifiés le 20/12/2026).
+# 000000000632 : chambre 640×483 — panier en osier au pied de la bibliothèque ; miroir ovale sur la commode.
+http://images.cocodataset.org/val2017/000000000632.jpg	bed,book,potted plant,chair	0.81,0.70	panier
+http://images.cocodataset.org/val2017/000000000632.jpg	bed,book,potted plant,chair	0.22,0.30	miroir
+# 000000006818 : salle d'eau 427×640 — seau vert posé au sol à droite.
+http://images.cocodataset.org/val2017/000000006818.jpg	toilet	0.90,0.71	seau
+# 000000004495 : salon 500×375 — affiche encadrée au mur ; tableau blanc à gauche.
+http://images.cocodataset.org/val2017/000000004495.jpg	couch,tv,chair	0.35,0.17	cadre
+http://images.cocodataset.org/val2017/000000004495.jpg	couch,tv,chair	0.10,0.25	tableau blanc

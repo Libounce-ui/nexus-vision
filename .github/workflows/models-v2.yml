@@ -1,0 +1,251 @@
+name: Modèles v2 (SigLIP 2, vocabulaire, SAM 2.1) → Core ML
+
+# 1. SigLIP 2 B/16-224 (tour image, Apache-2.0) -> SigLIP2Image.mlpackage (mlprogram iOS 17+, poids 8 bits si
+#    cosinus >= 0,99 contre PyTorch, sinon FP16) ;
+# 2. vecteurs texte SigLIP 2 du vocabulaire -> Vocabulary/ (text_embeddings.f16, vocabulary.json, meta.json) ;
+# 3. SAM 2.1 tiny Core ML d'Apple (Apache-2.0) : copie + description exacte des E/S + prédictions réelles ;
+# 4. évaluation top-1/top-5 sur LVIS v1 val avec le modèle Core ML ;
+# 5. pré-version « models-v2 » : SigLIP2Image.mlpackage.zip, Vocabulary.zip, SAM2.zip, MODEL_LICENSES.txt.
+# Contrats : docs/ARCHITECTURE.md (« v0.3 » -> « Modèles »), docs/models/*_spec.txt.
+
+on:
+  push:
+    branches: ['model/v2']
+    paths: ['scripts/**', 'data/vocabulary/vocabulary.json', '.github/workflows/models-v2.yml']
+  workflow_dispatch:
+    inputs:
+      vocabulary:
+        description: "Vocabulaire JSON (chemin dans le dépôt) ; absent -> vocabulaire temporaire LVIS + COCO"
+        required: false
+        default: data/vocabulary/vocabulary.json
+      eval_images:
+        description: "Nombre d'images COCO val2017 pour l'évaluation LVIS"
+        required: false
+        default: '300'
+
+permissions:
+  contents: write   # publication de la pré-version « models-v2 »
+
+concurrency:
+  group: models-v2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  models:
+    runs-on: macos-26
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash   # « -eo pipefail » : un échec avant un `| tee` fait échouer l'étape
+    env:
+      HF_HOME: ${{ github.workspace }}/build/hf
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: scripts/requirements-models-v2.txt
+
+      - name: Dépendances Python
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r scripts/requirements-models-v2.txt
+          mkdir -p logs build/reports out
+          python -m pip list 2>/dev/null | grep -Ei "^(torch|coremltools|transformers|tokenizers|safetensors|huggingface|sentencepiece|numpy|pillow|protobuf) " | tee logs/versions.txt
+
+      - name: Cache Hugging Face (poids SigLIP 2, SAM 2.1)
+        id: hf
+        uses: actions/cache/restore@v4
+        with:
+          path: build/hf
+          key: hf-siglip2-75de2d55-sam21tiny-39ae0a8a-v1
+
+      - name: Cache données (LVIS, images COCO)
+        uses: actions/cache/restore@v4
+        with:
+          path: build/cache
+          key: data-lvis-coco-v1-${{ github.run_id }}
+          restore-keys: data-lvis-coco-v1-
+
+      - name: Annotations LVIS v1 val (CC BY 4.0)
+        run: |
+          mkdir -p build/cache/lvis
+          f=build/cache/lvis/lvis_v1_val.json.zip
+          [ -s "$f" ] || curl -fsSL --retry 3 -o "$f" https://dl.fbaipublicfiles.com/LVIS/lvis_v1_val.json.zip
+          echo "5cae9a3c79aadb667550c2b5dcf7f4d86e059a41ec91ef690225b667e28e9ba5  $f" | shasum -a 256 -c -
+
+      - name: Vocabulaire
+        env:
+          VOCAB_INPUT: ${{ inputs.vocabulary }}
+        run: |
+          voc="${VOCAB_INPUT:-data/vocabulary/vocabulary.json}"
+          case "$voc" in /*|*..*) echo "chemin de vocabulaire refusé : $voc"; exit 1;; esac
+          if [ -f "$voc" ]; then
+            echo "Vocabulaire du dépôt : $voc"
+          else
+            echo "::warning::$voc absent : vocabulaire TEMPORAIRE (LVIS v1 + COCO, anglais seulement)"
+            python -I scripts/make_temp_vocabulary.py --lvis build/cache/lvis/lvis_v1_val.json.zip \
+              --out build/vocab/temporary_vocabulary.json
+            voc=build/vocab/temporary_vocabulary.json
+          fi
+          echo "VOCAB=$voc" >> "$GITHUB_ENV"
+
+      - name: 1. SigLIP 2 → Core ML (FP16, INT8) et vérification
+        run: |
+          python -I scripts/convert_siglip2.py --workdir build/siglip2 --out out/SigLIP2Image.mlpackage \
+            --report build/reports/siglip2_conversion.json 2>&1 | tee logs/convert_siglip2.log
+
+      - name: 2. Vecteurs texte du vocabulaire
+        run: |
+          python -I scripts/embed_vocabulary.py --vocabulary "$VOCAB" --out out/Vocabulary --workdir build/siglip2 \
+            --report build/reports/vocabulary_check.json 2>&1 | tee logs/embed_vocabulary.log
+          cat out/Vocabulary/meta.json
+
+      - name: 3. SAM 2.1 tiny (E/S exactes, prédictions réelles) + spécification SigLIP2Image
+        run: |
+          python -I scripts/probe_sam2.py --workdir build/sam2 --lvis build/cache/lvis/lvis_v1_val.json.zip \
+            --images-cache build/cache/coco --out-sam2 out/SAM2 \
+            --siglip out/SigLIP2Image.mlpackage --siglip-report build/reports/siglip2_conversion.json \
+            --docs docs/models --artifacts build/probe --report build/reports/sam2_probe.json 2>&1 | tee logs/probe_sam2.log
+          head -60 docs/models/sam2_spec.txt
+
+      - name: Enregistrer le cache Hugging Face
+        if: always() && steps.hf.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/hf
+          key: hf-siglip2-75de2d55-sam21tiny-39ae0a8a-v1
+
+      - name: 4. Évaluation LVIS (Core ML)
+        env:
+          EVAL_IMAGES: ${{ inputs.eval_images }}
+        run: |
+          python -I scripts/eval_lvis.py --lvis build/cache/lvis/lvis_v1_val.json.zip \
+            --model out/SigLIP2Image.mlpackage --fp16-model build/siglip2/SigLIP2Image_fp16.mlpackage \
+            --vocab out/Vocabulary --conversion-report build/reports/siglip2_conversion.json \
+            --images "${EVAL_IMAGES:-300}" --cache build/cache/coco \
+            --out docs/models/eval_siglip2.md --json build/reports/eval.json 2>&1 | tee logs/eval_lvis.log
+
+      - name: Enregistrer le cache de données
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: build/cache
+          key: data-lvis-coco-v1-${{ github.run_id }}
+
+      - name: Empaqueter
+        run: |
+          cd out
+          ditto -c -k --keepParent SigLIP2Image.mlpackage SigLIP2Image.mlpackage.zip
+          ditto -c -k --keepParent Vocabulary Vocabulary.zip
+          ditto -c -k --keepParent SAM2 SAM2.zip
+          ls -l Vocabulary SAM2
+          ls -lh *.zip
+          # Garde-fous : SigLIP 2 image 8 bits ≈ 95 Mo (FP16 ≈ 190 Mo) ; SAM 2.1 tiny FP16 ≈ 75 Mo.
+          test "$(stat -f%z SigLIP2Image.mlpackage.zip)" -gt 50000000
+          test "$(stat -f%z SAM2.zip)" -gt 30000000
+          test "$(stat -f%z Vocabulary.zip)" -gt 100000
+          unzip -l Vocabulary.zip
+          unzip -l SAM2.zip | head -20
+          temp=$(python -I -c "import json;print(json.load(open('Vocabulary/meta.json'))['temporaryVocabulary'])")
+          cat > MODEL_LICENSES.txt <<EOF
+          Modèles et données de la pré-version models-v2 de Nexus Vision
+          ===============================================================
+          Produits par .github/workflows/models-v2.yml au commit ${GITHUB_SHA} (dépôt Nexus Vision).
+
+          1. SigLIP2Image.mlpackage et Vocabulary/text_embeddings.f16
+             Modèle : SigLIP 2 Base, patch 16, 224 px — Google — https://huggingface.co/google/siglip2-base-patch16-224
+             Révision Hugging Face : 75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2
+             Licence : Apache License 2.0 (déclarée « license: apache-2.0 » dans la fiche du modèle).
+             Article : Tschannen et al., « SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic
+             Understanding, Localization, and Dense Features », arXiv:2502.14786, 2025.
+             Modifications : tour image seule convertie au format Core ML (scripts/convert_siglip2.py), normalisation
+             L2 ajoutée au graphe, poids éventuellement quantifiés sur 8 bits ; text_embeddings.f16 = sorties de la
+             tour texte pour les noms du vocabulaire (scripts/embed_vocabulary.py).
+
+          2. SAM2/ (SAM2_1TinyImageEncoderFLOAT16, SAM2_1TinyPromptEncoderFLOAT16, SAM2_1TinyMaskDecoderFLOAT16)
+             Modèle : SAM 2.1 Tiny, version Core ML publiée par Apple — https://huggingface.co/apple/coreml-sam2.1-tiny
+             Révision Hugging Face : 39ae0a8a83e5e6cd196e804bf7cccc5f8171f306 — fichiers redistribués sans modification.
+             Licence : Apache License 2.0 (fiche du modèle Core ML ; modèle d'origine facebook/sam2.1-hiera-tiny,
+             Meta Platforms, Apache-2.0).
+             Article : Ravi et al., « SAM 2: Segment Anything in Images and Videos », arXiv:2408.00714, 2024.
+
+          3. Vocabulary/vocabulary.json
+             Vocabulaire du dépôt Nexus Vision (copie exacte). Vocabulaire temporaire : ${temp}.
+             Les champs « lvis » renvoient aux noms de catégories LVIS v1 (Gupta et al., LVIS, CC BY 4.0,
+             https://www.lvisdataset.org) ; un vocabulaire temporaire reprend ces noms et définitions (CC BY 4.0)
+             et les 80 classes COCO 2017 (CC BY 4.0).
+
+          4. Vérification et évaluation (non redistribuées)
+             Images COCO val2017 (https://cocodataset.org, annotations CC BY 4.0 ; images soumises aux conditions de
+             Flickr) et annotations LVIS v1 val (CC BY 4.0), téléchargées sur l'exécuteur CI uniquement.
+
+          Le texte complet de la licence Apache 2.0 suit.
+          -----------------------------------------------------------------
+          EOF
+          curl -fsSL https://www.apache.org/licenses/LICENSE-2.0.txt >> MODEL_LICENSES.txt
+          head -12 MODEL_LICENSES.txt
+
+      - name: Artefact modèles
+        uses: actions/upload-artifact@v4
+        with:
+          name: models-v2
+          path: |
+            out/SigLIP2Image.mlpackage.zip
+            out/Vocabulary.zip
+            out/SAM2.zip
+            out/MODEL_LICENSES.txt
+          if-no-files-found: error
+
+      - name: Publier la pré-version models-v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -I - <<'EOF' > notes.md
+          import json
+          c = json.load(open("build/reports/siglip2_conversion.json"))
+          m = json.load(open("out/Vocabulary/meta.json"))
+          e = json.load(open("build/reports/eval.json"))["stats"]
+          s = json.load(open("build/reports/sam2_probe.json"))["summary"]
+          import os
+          print(f"Produit par .github/workflows/models-v2.yml au commit {os.environ['GITHUB_SHA']}.\n")
+          print(f"- SigLIP2Image.mlpackage : google/siglip2-base-patch16-224 (Apache-2.0), tour image, variante **{c['chosen']}** ; "
+                f"entrée image RGB 224x224, sortie embedding Float32 [1,768] L2-normalisé. "
+                f"Cosinus PyTorch/Core ML min : fp16 pur {c['cosine_fp16_min']:.4f}, {c['float_variant']} {c['cosine_float_min']:.4f}, {c['int8_variant']} (retenu si int8) {c['cosine_int8_min']:.4f}.")
+          print(f"- Vocabulary : {m['count']} entrées{' (TEMPORAIRE)' if m['temporaryVocabulary'] else ''}, "
+                f"vocabularySHA256 {m['vocabularySHA256']}, logitScale {m['logitScale']:.3f}, logitBias {m['logitBias']:.3f}.")
+          for k, v in e.items():
+              print(f"  - LVIS v1 val, {k} : n={v[0]}, top-1 {100*v[1]:.1f} %, top-5 {100*v[2]:.1f} %")
+          print("- SAM2 : apple/coreml-sam2.1-tiny (Apache-2.0), 3 paquets FLOAT16 inchangés ; contrat : docs/models/sam2_spec.txt.")
+          for k, v in s.items():
+              if v["mean_iou"] is not None:
+                  print(f"  - IoU moyenne « {k} » : {v['mean_iou']:.3f}")
+          print("\nVoir MODEL_LICENSES.txt et docs/models/ (eval_siglip2.md, siglip2_spec.txt, sam2_spec.txt).")
+          EOF
+          cat notes.md
+          cd out
+          gh release delete models-v2 --yes --cleanup-tag || true
+          gh release create models-v2 SigLIP2Image.mlpackage.zip Vocabulary.zip SAM2.zip MODEL_LICENSES.txt \
+            --prerelease \
+            --target "${GITHUB_SHA}" \
+            --title "Modèles v2 : SigLIP 2, vocabulaire, SAM 2.1 tiny (models-v2)" \
+            --notes-file ../notes.md
+          gh release view models-v2 --json assets --jq '.assets[] | "\(.name) \(.size)"'
+
+      - name: Rapports et journaux
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: models-v2-reports
+          path: |
+            logs/
+            build/reports/
+            build/probe/
+            build/vocab/
+            docs/models/
+            out/Vocabulary/meta.json
+          if-no-files-found: ignore

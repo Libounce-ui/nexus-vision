@@ -1,0 +1,31 @@
+# Xcode (généré par XcodeGen sur le runner)
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+build/
+*.ipa
+Payload/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Modèle Core ML : téléchargé par la CI depuis la release models-v1
+NexusVision/Resources/Models/
+*.mlpackage.zip
+
+# Captures diagnostic de l app (images privées, jamais sur GitHub)
+diagnostics/
+
+# Espace de travail local de Claude (worktrees des agents)
+.claude/
+
+# Python
+__pycache__/

@@ -1,0 +1,7328 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "aerosol_can",
+      "fr": "bombe aérosol",
+      "frArticle": "une bombe aérosol",
+      "en": [
+        "aerosol can",
+        "spray can"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Contient un produit sous pression qu'on pulvérise en appuyant sur la valve.",
+      "lvis": "aerosol_can"
+    },
+    {
+      "id": "air_conditioner",
+      "fr": "climatiseur",
+      "frArticle": "un climatiseur",
+      "en": [
+        "air conditioner",
+        "air conditioning unit"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à rafraîchir et à déshumidifier l'air d'une pièce.",
+      "lvis": "air_conditioner"
+    },
+    {
+      "id": "airplane",
+      "fr": "avion",
+      "frArticle": "un avion",
+      "en": [
+        "airplane",
+        "aeroplane",
+        "aircraft"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Sert à transporter des passagers ou des marchandises par les airs.",
+      "coco": "airplane",
+      "lvis": "airplane"
+    },
+    {
+      "id": "alarm_clock",
+      "fr": "réveil",
+      "frArticle": "un réveil",
+      "en": [
+        "alarm clock"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à indiquer l'heure et à sonner à l'heure choisie pour réveiller.",
+      "coco": "clock",
+      "lvis": "alarm_clock"
+    },
+    {
+      "id": "alcohol",
+      "fr": "boisson alcoolisée",
+      "frArticle": "une boisson alcoolisée",
+      "en": [
+        "alcoholic beverage",
+        "liquor bottle",
+        "alcohol"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Boisson contenant de l'alcool, comme le vin, la bière ou les spiritueux.",
+      "lvis": "alcohol"
+    },
+    {
+      "id": "alligator",
+      "fr": "alligator",
+      "frArticle": "un alligator",
+      "en": [
+        "alligator",
+        "crocodile"
+      ],
+      "category": "Animaux",
+      "usage": "Grand reptile proche du crocodile, au museau large, qui vit en eau douce.",
+      "lvis": "alligator"
+    },
+    {
+      "id": "almond",
+      "fr": "amande",
+      "frArticle": "une amande",
+      "en": [
+        "almond"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Graine comestible de l'amandier, mangée nature, grillée ou en pâtisserie.",
+      "lvis": "almond"
+    },
+    {
+      "id": "ambulance",
+      "fr": "ambulance",
+      "frArticle": "une ambulance",
+      "en": [
+        "ambulance"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Véhicule équipé pour transporter les malades et les blessés vers l'hôpital.",
+      "lvis": "ambulance"
+    },
+    {
+      "id": "amplifier",
+      "fr": "amplificateur",
+      "frArticle": "un amplificateur",
+      "en": [
+        "amplifier",
+        "guitar amplifier"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à augmenter la puissance d'un signal audio, par exemple pour une guitare.",
+      "lvis": "amplifier"
+    },
+    {
+      "id": "anklet",
+      "fr": "bracelet de cheville",
+      "frArticle": "un bracelet de cheville",
+      "en": [
+        "anklet",
+        "ankle bracelet"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Bijou porté autour de la cheville pour décorer.",
+      "lvis": "anklet"
+    },
+    {
+      "id": "antenna",
+      "fr": "antenne",
+      "frArticle": "une antenne",
+      "en": [
+        "antenna",
+        "aerial"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à émettre ou à recevoir des signaux radio ou de télévision.",
+      "lvis": "antenna"
+    },
+    {
+      "id": "apple",
+      "fr": "pomme",
+      "frArticle": "une pomme",
+      "en": [
+        "apple"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Se mange crue ou cuite ; c'est un en-cas courant.",
+      "coco": "apple",
+      "lvis": "apple"
+    },
+    {
+      "id": "applesauce",
+      "fr": "compote de pommes",
+      "frArticle": "une compote de pommes",
+      "en": [
+        "applesauce",
+        "apple puree"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Purée de pommes cuites, souvent sucrée, mangée en dessert.",
+      "lvis": "applesauce"
+    },
+    {
+      "id": "apricot",
+      "fr": "abricot",
+      "frArticle": "un abricot",
+      "en": [
+        "apricot"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit fruit orangé à noyau, mangé frais, sec ou en confiture.",
+      "lvis": "apricot"
+    },
+    {
+      "id": "apron",
+      "fr": "tablier",
+      "frArticle": "un tablier",
+      "en": [
+        "apron"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à protéger ses vêtements en cuisinant ou en travaillant.",
+      "lvis": "apron"
+    },
+    {
+      "id": "aquarium",
+      "fr": "aquarium",
+      "frArticle": "un aquarium",
+      "en": [
+        "aquarium",
+        "fish tank"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Bac rempli d'eau où l'on garde des poissons et des plantes aquatiques.",
+      "lvis": "aquarium"
+    },
+    {
+      "id": "galoshes",
+      "fr": "couvre-chaussures",
+      "frArticle": "des couvre-chaussures",
+      "en": [
+        "galoshes",
+        "rubber overshoes"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Se portent par-dessus les chaussures pour les protéger de l'eau et de la neige.",
+      "lvis": "arctic_(type_of_shoe)"
+    },
+    {
+      "id": "armband",
+      "fr": "brassard",
+      "frArticle": "un brassard",
+      "en": [
+        "armband"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Bande portée autour du bras, pour signaler un rôle ou tenir un téléphone.",
+      "lvis": "armband"
+    },
+    {
+      "id": "armchair",
+      "fr": "fauteuil",
+      "frArticle": "un fauteuil",
+      "en": [
+        "armchair"
+      ],
+      "category": "Mobilier",
+      "usage": "Sert à s'asseoir confortablement, les bras posés sur les accoudoirs.",
+      "coco": "chair",
+      "lvis": "armchair"
+    },
+    {
+      "id": "armoire",
+      "fr": "armoire",
+      "frArticle": "une armoire",
+      "en": [
+        "armoire",
+        "armoire cabinet"
+      ],
+      "category": "Mobilier",
+      "usage": "Grand meuble fermé qui sert à ranger les vêtements et le linge.",
+      "lvis": "armoire"
+    },
+    {
+      "id": "armor",
+      "fr": "armure",
+      "frArticle": "une armure",
+      "en": [
+        "suit of armor",
+        "armor"
+      ],
+      "category": "Divers",
+      "usage": "Protection en métal portée autrefois au combat ; on la voit surtout dans les musées.",
+      "lvis": "armor"
+    },
+    {
+      "id": "artichoke",
+      "fr": "artichaut",
+      "frArticle": "un artichaut",
+      "en": [
+        "artichoke"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Légume dont on mange le cœur et la base charnue des feuilles, cuits.",
+      "lvis": "artichoke"
+    },
+    {
+      "id": "trash_can",
+      "fr": "poubelle",
+      "frArticle": "une poubelle",
+      "en": [
+        "trash can",
+        "garbage can",
+        "wastebin",
+        "dustbin"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à jeter et à stocker les déchets avant leur ramassage.",
+      "lvis": "trash_can"
+    },
+    {
+      "id": "ashtray",
+      "fr": "cendrier",
+      "frArticle": "un cendrier",
+      "en": [
+        "ashtray"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à recueillir la cendre et les mégots de cigarettes.",
+      "lvis": "ashtray"
+    },
+    {
+      "id": "asparagus",
+      "fr": "asperges",
+      "frArticle": "des asperges",
+      "en": [
+        "asparagus"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Jeunes pousses comestibles, blanches ou vertes, qui se mangent cuites.",
+      "lvis": "asparagus"
+    },
+    {
+      "id": "atomizer",
+      "fr": "vaporisateur",
+      "frArticle": "un vaporisateur",
+      "en": [
+        "spray bottle",
+        "atomizer",
+        "perfume atomizer"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Sert à pulvériser un liquide, comme un parfum, en fine brume.",
+      "lvis": "atomizer"
+    },
+    {
+      "id": "avocado",
+      "fr": "avocat",
+      "frArticle": "un avocat",
+      "en": [
+        "avocado"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Fruit à peau verte et à chair onctueuse, mangé en salade ou en guacamole.",
+      "lvis": "avocado"
+    },
+    {
+      "id": "award",
+      "fr": "récompense",
+      "frArticle": "une récompense",
+      "en": [
+        "award",
+        "award plaque",
+        "medal"
+      ],
+      "category": "Divers",
+      "usage": "Objet remis pour honorer une réussite ou une distinction.",
+      "lvis": "award"
+    },
+    {
+      "id": "awning",
+      "fr": "auvent",
+      "frArticle": "un auvent",
+      "en": [
+        "awning",
+        "canopy"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Toile tendue au-dessus d'une entrée ou d'une vitrine contre la pluie ou le soleil.",
+      "lvis": "awning"
+    },
+    {
+      "id": "axe",
+      "fr": "hache",
+      "frArticle": "une hache",
+      "en": [
+        "axe",
+        "ax"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Sert à fendre ou à couper du bois.",
+      "lvis": "ax"
+    },
+    {
+      "id": "baboon",
+      "fr": "babouin",
+      "frArticle": "un babouin",
+      "en": [
+        "baboon"
+      ],
+      "category": "Animaux",
+      "usage": "Grand singe d'Afrique au museau allongé, qui vit en groupe.",
+      "lvis": "baboon"
+    },
+    {
+      "id": "stroller",
+      "fr": "poussette",
+      "frArticle": "une poussette",
+      "en": [
+        "baby stroller",
+        "baby carriage",
+        "pram"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Sert à promener un bébé ou un jeune enfant en le poussant.",
+      "lvis": "baby_buggy"
+    },
+    {
+      "id": "basketball_backboard",
+      "fr": "panneau de basket",
+      "frArticle": "un panneau de basket",
+      "en": [
+        "basketball backboard",
+        "basketball hoop"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Panneau muni d'un panier dans lequel on marque des points au basket.",
+      "lvis": "basketball_backboard"
+    },
+    {
+      "id": "backpack",
+      "fr": "sac à dos",
+      "frArticle": "un sac à dos",
+      "en": [
+        "backpack",
+        "rucksack",
+        "knapsack"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à transporter des affaires en gardant les mains libres.",
+      "coco": "backpack",
+      "lvis": "backpack"
+    },
+    {
+      "id": "handbag",
+      "fr": "sac à main",
+      "frArticle": "un sac à main",
+      "en": [
+        "handbag",
+        "purse"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à garder sur soi ses petites affaires : portefeuille, clés, téléphone.",
+      "coco": "handbag",
+      "lvis": "handbag"
+    },
+    {
+      "id": "suitcase",
+      "fr": "valise",
+      "frArticle": "une valise",
+      "en": [
+        "suitcase",
+        "luggage"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à transporter vêtements et affaires en voyage.",
+      "coco": "suitcase",
+      "lvis": "suitcase"
+    },
+    {
+      "id": "bagel",
+      "fr": "bagel",
+      "frArticle": "un bagel",
+      "en": [
+        "bagel"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit pain rond en forme d'anneau, souvent garni comme un sandwich.",
+      "lvis": "bagel"
+    },
+    {
+      "id": "bagpipe",
+      "fr": "cornemuse",
+      "frArticle": "une cornemuse",
+      "en": [
+        "bagpipe",
+        "bagpipes"
+      ],
+      "category": "Musique",
+      "usage": "Instrument à vent dont l'air, stocké dans une poche, est pressé vers les tuyaux.",
+      "lvis": "bagpipe"
+    },
+    {
+      "id": "baguette",
+      "fr": "baguette",
+      "frArticle": "une baguette",
+      "en": [
+        "baguette",
+        "french bread"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Pain long et fin à la croûte croustillante, typique de la France.",
+      "lvis": "baguet"
+    },
+    {
+      "id": "fishing_lure",
+      "fr": "leurre de pêche",
+      "frArticle": "un leurre de pêche",
+      "en": [
+        "fishing lure",
+        "fishing bait"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à attirer les poissons au bout d'une ligne de pêche.",
+      "lvis": "bait"
+    },
+    {
+      "id": "sports_ball",
+      "fr": "ballon",
+      "frArticle": "un ballon",
+      "en": [
+        "sports ball",
+        "ball",
+        "playground ball"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à jouer : on le lance, on le frappe ou on le fait rebondir selon le sport.",
+      "coco": "sports ball",
+      "lvis": "ball"
+    },
+    {
+      "id": "tutu",
+      "fr": "tutu",
+      "frArticle": "un tutu",
+      "en": [
+        "tutu",
+        "ballet skirt"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Jupe courte et bouffante portée pour la danse classique.",
+      "lvis": "ballet_skirt"
+    },
+    {
+      "id": "balloon",
+      "fr": "ballon de baudruche",
+      "frArticle": "un ballon de baudruche",
+      "en": [
+        "balloon",
+        "party balloon"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Enveloppe gonflée d'air ou d'hélium, utilisée pour décorer ou pour jouer.",
+      "lvis": "balloon"
+    },
+    {
+      "id": "bamboo",
+      "fr": "bambou",
+      "frArticle": "un bambou",
+      "en": [
+        "bamboo"
+      ],
+      "category": "Plantes et nature",
+      "usage": "Grande plante à tiges creuses et rigides, utilisée en décoration et en construction.",
+      "lvis": "bamboo"
+    },
+    {
+      "id": "banana",
+      "fr": "banane",
+      "frArticle": "une banane",
+      "en": [
+        "banana"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Se mange une fois épluchée ; c'est un en-cas énergétique.",
+      "coco": "banana",
+      "lvis": "banana"
+    },
+    {
+      "id": "adhesive_bandage",
+      "fr": "pansement adhésif",
+      "frArticle": "un pansement adhésif",
+      "en": [
+        "adhesive bandage",
+        "band-aid",
+        "sticking plaster"
+      ],
+      "category": "Santé",
+      "usage": "Sert à couvrir et à protéger une petite coupure ou une ampoule.",
+      "lvis": "Band_Aid"
+    },
+    {
+      "id": "bandage",
+      "fr": "bandage",
+      "frArticle": "un bandage",
+      "en": [
+        "bandage",
+        "gauze bandage"
+      ],
+      "category": "Santé",
+      "usage": "Bande de tissu qui maintient ou protège une blessure.",
+      "lvis": "bandage"
+    },
+    {
+      "id": "bandanna",
+      "fr": "bandana",
+      "frArticle": "un bandana",
+      "en": [
+        "bandana",
+        "bandanna"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Grand foulard coloré noué autour du cou ou de la tête.",
+      "lvis": "bandanna"
+    },
+    {
+      "id": "banjo",
+      "fr": "banjo",
+      "frArticle": "un banjo",
+      "en": [
+        "banjo"
+      ],
+      "category": "Musique",
+      "usage": "Instrument à cordes à long manche et à caisse ronde, joué en pinçant les cordes.",
+      "lvis": "banjo"
+    },
+    {
+      "id": "banner",
+      "fr": "banderole",
+      "frArticle": "une banderole",
+      "en": [
+        "banner",
+        "streamer"
+      ],
+      "category": "Divers",
+      "usage": "Longue bande de tissu ou de papier pour décorer ou afficher un message.",
+      "lvis": "banner"
+    },
+    {
+      "id": "barbell",
+      "fr": "barre d'haltères",
+      "frArticle": "une barre d'haltères",
+      "en": [
+        "barbell",
+        "weightlifting bar"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Barre lestée de disques, utilisée en musculation et en haltérophilie.",
+      "lvis": "barbell"
+    },
+    {
+      "id": "barge",
+      "fr": "péniche",
+      "frArticle": "une péniche",
+      "en": [
+        "barge",
+        "canal boat"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Bateau à fond plat qui transporte des charges lourdes sur les canaux.",
+      "coco": "boat",
+      "lvis": "barge"
+    },
+    {
+      "id": "barrel",
+      "fr": "tonneau",
+      "frArticle": "un tonneau",
+      "en": [
+        "barrel",
+        "cask"
+      ],
+      "category": "Divers",
+      "usage": "Récipient cylindrique, souvent en bois, qui sert à stocker du vin ou d'autres liquides.",
+      "lvis": "barrel"
+    },
+    {
+      "id": "barrette",
+      "fr": "barrette",
+      "frArticle": "une barrette",
+      "en": [
+        "hair barrette",
+        "hair clip"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à tenir les cheveux en place.",
+      "lvis": "barrette"
+    },
+    {
+      "id": "wheelbarrow",
+      "fr": "brouette",
+      "frArticle": "une brouette",
+      "en": [
+        "wheelbarrow",
+        "garden cart"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Sert à transporter de petites charges au jardin ou sur un chantier.",
+      "lvis": "barrow"
+    },
+    {
+      "id": "baseball_base",
+      "fr": "base de baseball",
+      "frArticle": "une base de baseball",
+      "en": [
+        "baseball base"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Coussin que le coureur doit toucher pour marquer au baseball.",
+      "lvis": "baseball_base"
+    },
+    {
+      "id": "baseball",
+      "fr": "balle de baseball",
+      "frArticle": "une balle de baseball",
+      "en": [
+        "baseball",
+        "baseball ball"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Balle utilisée pour jouer au baseball.",
+      "coco": "sports ball",
+      "lvis": "baseball"
+    },
+    {
+      "id": "baseball_bat",
+      "fr": "batte de baseball",
+      "frArticle": "une batte de baseball",
+      "en": [
+        "baseball bat"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à frapper la balle au baseball.",
+      "coco": "baseball bat",
+      "lvis": "baseball_bat"
+    },
+    {
+      "id": "baseball_cap",
+      "fr": "casquette",
+      "frArticle": "une casquette",
+      "en": [
+        "baseball cap",
+        "peaked cap"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à protéger la tête et les yeux du soleil grâce à sa visière.",
+      "lvis": "baseball_cap"
+    },
+    {
+      "id": "baseball_glove",
+      "fr": "gant de baseball",
+      "frArticle": "un gant de baseball",
+      "en": [
+        "baseball glove",
+        "baseball mitt"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à attraper la balle au baseball sans se faire mal.",
+      "coco": "baseball glove",
+      "lvis": "baseball_glove"
+    },
+    {
+      "id": "basket",
+      "fr": "panier",
+      "frArticle": "un panier",
+      "en": [
+        "basket",
+        "wicker basket"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à transporter ou à ranger des objets ; souvent tressé, avec des anses.",
+      "lvis": "basket"
+    },
+    {
+      "id": "basketball",
+      "fr": "ballon de basket",
+      "frArticle": "un ballon de basket",
+      "en": [
+        "basketball"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Ballon utilisé pour jouer au basket.",
+      "coco": "sports ball",
+      "lvis": "basketball"
+    },
+    {
+      "id": "tuba",
+      "fr": "tuba",
+      "frArticle": "un tuba",
+      "en": [
+        "tuba",
+        "sousaphone"
+      ],
+      "category": "Musique",
+      "usage": "Grand instrument à vent en cuivre, au son très grave.",
+      "lvis": "bass_horn"
+    },
+    {
+      "id": "bat_animal",
+      "fr": "chauve-souris",
+      "frArticle": "une chauve-souris",
+      "en": [
+        "bat animal",
+        "flying bat"
+      ],
+      "category": "Animaux",
+      "usage": "Petit mammifère nocturne capable de voler grâce à ses ailes de peau.",
+      "lvis": "bat_(animal)"
+    },
+    {
+      "id": "bath_mat",
+      "fr": "tapis de bain",
+      "frArticle": "un tapis de bain",
+      "en": [
+        "bath mat"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Sert à poser les pieds mouillés à la sortie de la douche ou du bain.",
+      "lvis": "bath_mat"
+    },
+    {
+      "id": "bath_towel",
+      "fr": "serviette de bain",
+      "frArticle": "une serviette de bain",
+      "en": [
+        "bath towel"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Grande serviette qui sert à se sécher après la douche ou le bain.",
+      "lvis": "bath_towel"
+    },
+    {
+      "id": "bathrobe",
+      "fr": "peignoir",
+      "frArticle": "un peignoir",
+      "en": [
+        "bathrobe"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à se sécher et à se couvrir après le bain ou la douche.",
+      "lvis": "bathrobe"
+    },
+    {
+      "id": "bathtub",
+      "fr": "baignoire",
+      "frArticle": "une baignoire",
+      "en": [
+        "bathtub"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Sert à prendre un bain.",
+      "lvis": "bathtub"
+    },
+    {
+      "id": "batter_food",
+      "fr": "pâte à crêpes",
+      "frArticle": "une pâte à crêpes",
+      "en": [
+        "pancake batter",
+        "batter"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Mélange liquide de farine, d'œufs et de lait, qui sert à faire des crêpes ou des gâteaux.",
+      "lvis": "batter_(food)"
+    },
+    {
+      "id": "battery",
+      "fr": "pile",
+      "frArticle": "une pile",
+      "en": [
+        "battery",
+        "AA battery"
+      ],
+      "category": "Électronique",
+      "usage": "Fournit de l'électricité aux appareils portables.",
+      "lvis": "battery"
+    },
+    {
+      "id": "beach_ball",
+      "fr": "ballon de plage",
+      "frArticle": "un ballon de plage",
+      "en": [
+        "beach ball"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Grand ballon gonflable et léger, pour jouer à la plage.",
+      "coco": "sports ball",
+      "lvis": "beachball"
+    },
+    {
+      "id": "bead",
+      "fr": "perle",
+      "frArticle": "une perle",
+      "en": [
+        "bead",
+        "beads"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Petite boule percée qu'on enfile pour faire des bijoux ou pour décorer.",
+      "lvis": "bead"
+    },
+    {
+      "id": "tofu",
+      "fr": "tofu",
+      "frArticle": "du tofu",
+      "en": [
+        "tofu",
+        "bean curd"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Aliment à base de lait de soja caillé, riche en protéines.",
+      "lvis": "bean_curd"
+    },
+    {
+      "id": "beanbag_chair",
+      "fr": "pouf poire",
+      "frArticle": "un pouf poire",
+      "en": [
+        "bean bag chair",
+        "beanbag"
+      ],
+      "category": "Mobilier",
+      "usage": "Gros coussin rempli de billes, qui sert de siège souple.",
+      "lvis": "beanbag"
+    },
+    {
+      "id": "beanie",
+      "fr": "bonnet",
+      "frArticle": "un bonnet",
+      "en": [
+        "beanie",
+        "knit hat"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à garder la tête au chaud.",
+      "lvis": "beanie"
+    },
+    {
+      "id": "bear",
+      "fr": "ours",
+      "frArticle": "un ours",
+      "en": [
+        "bear"
+      ],
+      "category": "Animaux",
+      "usage": "C'est un animal sauvage potentiellement dangereux : gardez vos distances.",
+      "coco": "bear",
+      "lvis": "bear"
+    },
+    {
+      "id": "bed",
+      "fr": "lit",
+      "frArticle": "un lit",
+      "en": [
+        "bed"
+      ],
+      "category": "Mobilier",
+      "usage": "Sert à dormir et à se reposer.",
+      "coco": "bed",
+      "lvis": "bed"
+    },
+    {
+      "id": "bedpan",
+      "fr": "bassin de lit",
+      "frArticle": "un bassin de lit",
+      "en": [
+        "bedpan"
+      ],
+      "category": "Santé",
+      "usage": "Récipient qui permet à une personne alitée de faire ses besoins.",
+      "lvis": "bedpan"
+    },
+    {
+      "id": "bedspread",
+      "fr": "couvre-lit",
+      "frArticle": "un couvre-lit",
+      "en": [
+        "bedspread",
+        "bed cover"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Couverture décorative posée sur le lit.",
+      "lvis": "bedspread"
+    },
+    {
+      "id": "cow",
+      "fr": "vache",
+      "frArticle": "une vache",
+      "en": [
+        "cow",
+        "cattle"
+      ],
+      "category": "Animaux",
+      "usage": "C'est un animal d'élevage, surtout pour son lait ou sa viande.",
+      "coco": "cow",
+      "lvis": "cow"
+    },
+    {
+      "id": "beef_food",
+      "fr": "viande de bœuf",
+      "frArticle": "de la viande de bœuf",
+      "en": [
+        "raw beef",
+        "beef",
+        "steak"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Viande issue des bovins, cuisinée grillée, rôtie ou mijotée.",
+      "lvis": "beef_(food)"
+    },
+    {
+      "id": "pager",
+      "fr": "bipeur",
+      "frArticle": "un bipeur",
+      "en": [
+        "pager",
+        "beeper"
+      ],
+      "category": "Électronique",
+      "usage": "Petit appareil qui sonne pour prévenir son porteur d'un appel.",
+      "lvis": "beeper"
+    },
+    {
+      "id": "beer_bottle",
+      "fr": "bouteille de bière",
+      "frArticle": "une bouteille de bière",
+      "en": [
+        "beer bottle"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Bouteille en verre qui contient de la bière.",
+      "coco": "bottle",
+      "lvis": "beer_bottle"
+    },
+    {
+      "id": "beer_can",
+      "fr": "canette de bière",
+      "frArticle": "une canette de bière",
+      "en": [
+        "beer can"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Canette métallique qui contient de la bière.",
+      "lvis": "beer_can"
+    },
+    {
+      "id": "beetle",
+      "fr": "scarabée",
+      "frArticle": "un scarabée",
+      "en": [
+        "beetle"
+      ],
+      "category": "Animaux",
+      "usage": "Insecte dont les ailes sont protégées par une carapace dure.",
+      "lvis": "beetle"
+    },
+    {
+      "id": "bell",
+      "fr": "cloche",
+      "frArticle": "une cloche",
+      "en": [
+        "bell"
+      ],
+      "category": "Divers",
+      "usage": "Objet en métal qui sonne quand on le frappe ou qu'on le secoue.",
+      "lvis": "bell"
+    },
+    {
+      "id": "bell_pepper",
+      "fr": "poivron",
+      "frArticle": "un poivron",
+      "en": [
+        "bell pepper",
+        "capsicum"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Légume rouge, vert ou jaune, mangé cru ou cuit.",
+      "lvis": "bell_pepper"
+    },
+    {
+      "id": "belt",
+      "fr": "ceinture",
+      "frArticle": "une ceinture",
+      "en": [
+        "belt"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à maintenir un pantalon à la taille ou à compléter une tenue.",
+      "lvis": "belt"
+    },
+    {
+      "id": "belt_buckle",
+      "fr": "boucle de ceinture",
+      "frArticle": "une boucle de ceinture",
+      "en": [
+        "belt buckle"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à fermer et à ajuster une ceinture.",
+      "lvis": "belt_buckle"
+    },
+    {
+      "id": "bench",
+      "fr": "banc",
+      "frArticle": "un banc",
+      "en": [
+        "bench"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Sert à s'asseoir et à se reposer, souvent dehors.",
+      "coco": "bench",
+      "lvis": "bench"
+    },
+    {
+      "id": "beret",
+      "fr": "béret",
+      "frArticle": "un béret",
+      "en": [
+        "beret"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Couvre-chef rond et plat, sans bord, en tissu souple.",
+      "lvis": "beret"
+    },
+    {
+      "id": "bib",
+      "fr": "bavoir",
+      "frArticle": "un bavoir",
+      "en": [
+        "bib"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à protéger les vêtements d'un enfant pendant le repas.",
+      "lvis": "bib"
+    },
+    {
+      "id": "bible",
+      "fr": "bible",
+      "frArticle": "une bible",
+      "en": [
+        "Bible",
+        "holy bible"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Livre sacré du christianisme, lu pour la prière ou l'étude.",
+      "coco": "book",
+      "lvis": "Bible"
+    },
+    {
+      "id": "bicycle",
+      "fr": "vélo",
+      "frArticle": "un vélo",
+      "en": [
+        "bicycle",
+        "bike"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Sert à se déplacer en pédalant, pour les trajets ou le sport.",
+      "coco": "bicycle",
+      "lvis": "bicycle"
+    },
+    {
+      "id": "visor",
+      "fr": "visière",
+      "frArticle": "une visière",
+      "en": [
+        "sun visor",
+        "visor cap"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à protéger les yeux du soleil.",
+      "lvis": "visor"
+    },
+    {
+      "id": "billboard",
+      "fr": "panneau publicitaire",
+      "frArticle": "un panneau publicitaire",
+      "en": [
+        "billboard"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Grand panneau extérieur qui affiche de la publicité.",
+      "lvis": "billboard"
+    },
+    {
+      "id": "binder",
+      "fr": "classeur",
+      "frArticle": "un classeur",
+      "en": [
+        "ring binder",
+        "binder"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à ranger et à classer des feuilles perforées.",
+      "lvis": "binder"
+    },
+    {
+      "id": "binoculars",
+      "fr": "jumelles",
+      "frArticle": "des jumelles",
+      "en": [
+        "binoculars",
+        "field glasses"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Servent à voir de loin en grossissant l'image, avec les deux yeux.",
+      "lvis": "binoculars"
+    },
+    {
+      "id": "bird",
+      "fr": "oiseau",
+      "frArticle": "un oiseau",
+      "en": [
+        "bird"
+      ],
+      "category": "Animaux",
+      "usage": "C'est un animal, pas un objet ; mieux vaut l'observer sans le déranger.",
+      "coco": "bird",
+      "lvis": "bird"
+    },
+    {
+      "id": "bird_feeder",
+      "fr": "mangeoire à oiseaux",
+      "frArticle": "une mangeoire à oiseaux",
+      "en": [
+        "bird feeder"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Sert à donner à manger aux oiseaux sauvages, dans un jardin.",
+      "lvis": "birdfeeder"
+    },
+    {
+      "id": "birdbath",
+      "fr": "bain d'oiseaux",
+      "frArticle": "un bain d'oiseaux",
+      "en": [
+        "birdbath"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Bassin décoratif de jardin où les oiseaux viennent boire et se baigner.",
+      "lvis": "birdbath"
+    },
+    {
+      "id": "birdcage",
+      "fr": "cage à oiseaux",
+      "frArticle": "une cage à oiseaux",
+      "en": [
+        "birdcage"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à garder un oiseau de compagnie.",
+      "lvis": "birdcage"
+    },
+    {
+      "id": "birdhouse",
+      "fr": "nichoir",
+      "frArticle": "un nichoir",
+      "en": [
+        "birdhouse",
+        "nest box"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Petit abri où les oiseaux peuvent nicher.",
+      "lvis": "birdhouse"
+    },
+    {
+      "id": "birthday_cake",
+      "fr": "gâteau d'anniversaire",
+      "frArticle": "un gâteau d'anniversaire",
+      "en": [
+        "birthday cake"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Gâteau décoré, souvent garni de bougies, servi pour un anniversaire.",
+      "coco": "cake",
+      "lvis": "birthday_cake"
+    },
+    {
+      "id": "birthday_card",
+      "fr": "carte d'anniversaire",
+      "frArticle": "une carte d'anniversaire",
+      "en": [
+        "birthday card"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Carte offerte ou envoyée pour souhaiter un bon anniversaire.",
+      "lvis": "birthday_card"
+    },
+    {
+      "id": "pirate_flag",
+      "fr": "drapeau pirate",
+      "frArticle": "un drapeau pirate",
+      "en": [
+        "pirate flag",
+        "jolly roger"
+      ],
+      "category": "Divers",
+      "usage": "Drapeau noir à tête de mort, utilisé surtout en décoration ou en déguisement.",
+      "lvis": "pirate_flag"
+    },
+    {
+      "id": "black_sheep",
+      "fr": "mouton noir",
+      "frArticle": "un mouton noir",
+      "en": [
+        "black sheep"
+      ],
+      "category": "Animaux",
+      "usage": "Mouton à laine noire, élevé pour sa laine, son lait ou sa viande.",
+      "coco": "sheep",
+      "lvis": "black_sheep"
+    },
+    {
+      "id": "blackberry",
+      "fr": "mûre",
+      "frArticle": "une mûre",
+      "en": [
+        "blackberry fruit",
+        "blackberries"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit fruit noir et sucré, mangé frais ou en confiture.",
+      "lvis": "blackberry"
+    },
+    {
+      "id": "blackboard",
+      "fr": "tableau noir",
+      "frArticle": "un tableau noir",
+      "en": [
+        "blackboard",
+        "chalkboard"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à écrire et à dessiner à la craie, notamment en classe.",
+      "lvis": "blackboard"
+    },
+    {
+      "id": "blanket",
+      "fr": "couverture",
+      "frArticle": "une couverture",
+      "en": [
+        "blanket"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à se tenir chaud, au lit ou sur le canapé.",
+      "lvis": "blanket"
+    },
+    {
+      "id": "blazer",
+      "fr": "blazer",
+      "frArticle": "un blazer",
+      "en": [
+        "blazer",
+        "sport coat"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Veste légère et habillée, portée avec un pantalon ou une jupe.",
+      "lvis": "blazer"
+    },
+    {
+      "id": "blender",
+      "fr": "mixeur",
+      "frArticle": "un mixeur",
+      "en": [
+        "blender"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à mixer, broyer ou réduire des aliments en purée.",
+      "lvis": "blender"
+    },
+    {
+      "id": "blimp",
+      "fr": "dirigeable",
+      "frArticle": "un dirigeable",
+      "en": [
+        "blimp",
+        "airship"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Ballon motorisé qui vole, souvent utilisé pour la publicité ou l'observation.",
+      "lvis": "blimp"
+    },
+    {
+      "id": "turn_signal",
+      "fr": "clignotant",
+      "frArticle": "un clignotant",
+      "en": [
+        "turn signal light",
+        "blinker"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Lumière qui clignote pour signaler un changement de direction.",
+      "lvis": "blinker"
+    },
+    {
+      "id": "blouse",
+      "fr": "chemisier",
+      "frArticle": "un chemisier",
+      "en": [
+        "blouse"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Haut léger, souvent boutonné, qui se porte comme une chemise.",
+      "lvis": "blouse"
+    },
+    {
+      "id": "blueberry",
+      "fr": "myrtille",
+      "frArticle": "une myrtille",
+      "en": [
+        "blueberry",
+        "blueberries"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petite baie bleue et sucrée, mangée fraîche ou en pâtisserie.",
+      "lvis": "blueberry"
+    },
+    {
+      "id": "game_board",
+      "fr": "plateau de jeu",
+      "frArticle": "un plateau de jeu",
+      "en": [
+        "game board",
+        "board game"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Surface sur laquelle on joue à un jeu de société.",
+      "lvis": "gameboard"
+    },
+    {
+      "id": "boat",
+      "fr": "bateau",
+      "frArticle": "un bateau",
+      "en": [
+        "boat",
+        "ship"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Sert à se déplacer, pêcher ou transporter des charges sur l'eau.",
+      "coco": "boat",
+      "lvis": "boat"
+    },
+    {
+      "id": "fishing_float",
+      "fr": "bouchon de pêche",
+      "frArticle": "un bouchon de pêche",
+      "en": [
+        "fishing bobber",
+        "fishing float"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Flotteur fixé à la ligne qui signale quand un poisson mord.",
+      "lvis": "bob"
+    },
+    {
+      "id": "spool",
+      "fr": "bobine",
+      "frArticle": "une bobine",
+      "en": [
+        "spool of thread",
+        "bobbin",
+        "spool"
+      ],
+      "category": "Divers",
+      "usage": "Sert à enrouler du fil, du ruban ou un câble.",
+      "lvis": "bobbin"
+    },
+    {
+      "id": "bobby_pin",
+      "fr": "épingle à cheveux",
+      "frArticle": "une épingle à cheveux",
+      "en": [
+        "bobby pin",
+        "hair grip"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Sert à maintenir les cheveux en place.",
+      "lvis": "bobby_pin"
+    },
+    {
+      "id": "boiled_egg",
+      "fr": "œuf dur",
+      "frArticle": "un œuf dur",
+      "en": [
+        "boiled egg",
+        "hard-boiled egg"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Œuf cuit dans sa coquille dans l'eau bouillante.",
+      "lvis": "boiled_egg"
+    },
+    {
+      "id": "deadbolt",
+      "fr": "verrou",
+      "frArticle": "un verrou",
+      "en": [
+        "deadbolt",
+        "door lock"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Sert à verrouiller une porte avec une clé ou un bouton.",
+      "lvis": "deadbolt"
+    },
+    {
+      "id": "bolt",
+      "fr": "boulon",
+      "frArticle": "un boulon",
+      "en": [
+        "bolt",
+        "nut and bolt"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Se visse dans un écrou pour assembler solidement des pièces.",
+      "lvis": "bolt"
+    },
+    {
+      "id": "book",
+      "fr": "livre",
+      "frArticle": "un livre",
+      "en": [
+        "book"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à lire, apprendre ou prendre des notes, selon le type.",
+      "coco": "book",
+      "lvis": "book"
+    },
+    {
+      "id": "bookcase",
+      "fr": "bibliothèque",
+      "frArticle": "une bibliothèque",
+      "en": [
+        "bookcase",
+        "bookshelf"
+      ],
+      "category": "Mobilier",
+      "usage": "Meuble à étagères qui sert à ranger des livres.",
+      "lvis": "bookcase"
+    },
+    {
+      "id": "booklet",
+      "fr": "brochure",
+      "frArticle": "une brochure",
+      "en": [
+        "brochure",
+        "booklet",
+        "leaflet"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Petit document imprimé qui présente des informations.",
+      "coco": "book",
+      "lvis": "booklet"
+    },
+    {
+      "id": "bookmark",
+      "fr": "marque-page",
+      "frArticle": "un marque-page",
+      "en": [
+        "bookmark"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à retrouver la page où l'on s'est arrêté dans un livre.",
+      "lvis": "bookmark"
+    },
+    {
+      "id": "boom_microphone",
+      "fr": "perche micro",
+      "frArticle": "une perche micro",
+      "en": [
+        "boom microphone",
+        "boom mic"
+      ],
+      "category": "Électronique",
+      "usage": "Micro fixé au bout d'une perche, tenu au-dessus des acteurs pour enregistrer le son.",
+      "lvis": "boom_microphone"
+    },
+    {
+      "id": "boot",
+      "fr": "botte",
+      "frArticle": "une botte",
+      "en": [
+        "boot",
+        "boots"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Chaussure qui couvre le pied et le bas de la jambe.",
+      "lvis": "boot"
+    },
+    {
+      "id": "bottle",
+      "fr": "bouteille",
+      "frArticle": "une bouteille",
+      "en": [
+        "bottle"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à conserver, transporter et verser un liquide ; vérifiez l'étiquette pour le contenu.",
+      "coco": "bottle",
+      "lvis": "bottle"
+    },
+    {
+      "id": "bottle_opener",
+      "fr": "décapsuleur",
+      "frArticle": "un décapsuleur",
+      "en": [
+        "bottle opener"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à retirer la capsule d'une bouteille.",
+      "lvis": "bottle_opener"
+    },
+    {
+      "id": "bouquet",
+      "fr": "bouquet de fleurs",
+      "frArticle": "un bouquet de fleurs",
+      "en": [
+        "bouquet",
+        "bouquet of flowers"
+      ],
+      "category": "Plantes et nature",
+      "usage": "Fleurs assemblées, souvent offertes en cadeau ou mises dans un vase.",
+      "lvis": "bouquet"
+    },
+    {
+      "id": "bow_weapon",
+      "fr": "arc",
+      "frArticle": "un arc",
+      "en": [
+        "archery bow",
+        "recurve bow"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à tirer des flèches, surtout pour le tir à l'arc sportif.",
+      "lvis": "bow_(weapon)"
+    },
+    {
+      "id": "bow_decorative",
+      "fr": "nœud décoratif",
+      "frArticle": "un nœud décoratif",
+      "en": [
+        "ribbon bow",
+        "gift bow",
+        "decorative bow"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Ruban noué qui décore un cadeau, une coiffure ou un vêtement.",
+      "lvis": "bow_(decorative_ribbons)"
+    },
+    {
+      "id": "bow_tie",
+      "fr": "nœud papillon",
+      "frArticle": "un nœud papillon",
+      "en": [
+        "bow tie",
+        "bowtie"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Accessoire noué au col de la chemise, pour une tenue habillée.",
+      "coco": "tie",
+      "lvis": "bow-tie"
+    },
+    {
+      "id": "bowl",
+      "fr": "bol",
+      "frArticle": "un bol",
+      "en": [
+        "bowl"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à manger des céréales, de la soupe ou une salade, ou à mélanger.",
+      "coco": "bowl",
+      "lvis": "bowl"
+    },
+    {
+      "id": "bowler_hat",
+      "fr": "chapeau melon",
+      "frArticle": "un chapeau melon",
+      "en": [
+        "bowler hat",
+        "derby hat"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Chapeau rond et rigide à bord étroit, porté avec une tenue habillée.",
+      "lvis": "bowler_hat"
+    },
+    {
+      "id": "bowling_ball",
+      "fr": "boule de bowling",
+      "frArticle": "une boule de bowling",
+      "en": [
+        "bowling ball"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Lourde boule percée de trous qu'on fait rouler pour renverser les quilles.",
+      "coco": "sports ball",
+      "lvis": "bowling_ball"
+    },
+    {
+      "id": "box",
+      "fr": "boîte",
+      "frArticle": "une boîte",
+      "en": [
+        "box",
+        "cardboard box"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à ranger, protéger ou transporter des objets.",
+      "lvis": "box"
+    },
+    {
+      "id": "boxing_glove",
+      "fr": "gant de boxe",
+      "frArticle": "un gant de boxe",
+      "en": [
+        "boxing glove"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Gant rembourré qui protège les mains et amortit les coups en boxe.",
+      "lvis": "boxing_glove"
+    },
+    {
+      "id": "suspenders",
+      "fr": "bretelles",
+      "frArticle": "des bretelles",
+      "en": [
+        "suspenders",
+        "braces"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Servent à retenir un pantalon en passant par-dessus les épaules.",
+      "lvis": "suspenders"
+    },
+    {
+      "id": "bracelet",
+      "fr": "bracelet",
+      "frArticle": "un bracelet",
+      "en": [
+        "bracelet",
+        "bangle"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Bijou porté autour du poignet pour décorer.",
+      "lvis": "bracelet"
+    },
+    {
+      "id": "brass_plaque",
+      "fr": "plaque commémorative",
+      "frArticle": "une plaque commémorative",
+      "en": [
+        "brass plaque",
+        "commemorative plaque"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Plaque fixée au mur qui commémore un événement ou indique un nom.",
+      "lvis": "brass_plaque"
+    },
+    {
+      "id": "bra",
+      "fr": "soutien-gorge",
+      "frArticle": "un soutien-gorge",
+      "en": [
+        "bra",
+        "brassiere"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sous-vêtement qui soutient la poitrine.",
+      "lvis": "brassiere"
+    },
+    {
+      "id": "bread_bin",
+      "fr": "boîte à pain",
+      "frArticle": "une boîte à pain",
+      "en": [
+        "bread bin",
+        "breadbox"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à conserver le pain et les gâteaux.",
+      "lvis": "bread-bin"
+    },
+    {
+      "id": "bread",
+      "fr": "pain",
+      "frArticle": "du pain",
+      "en": [
+        "bread",
+        "loaf of bread"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Aliment de base fait de farine, d'eau et de levure, cuit au four.",
+      "lvis": "bread"
+    },
+    {
+      "id": "wedding_dress",
+      "fr": "robe de mariée",
+      "frArticle": "une robe de mariée",
+      "en": [
+        "wedding dress",
+        "bridal gown"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Robe portée par la mariée le jour du mariage.",
+      "lvis": "bridal_gown"
+    },
+    {
+      "id": "briefcase",
+      "fr": "mallette",
+      "frArticle": "une mallette",
+      "en": [
+        "briefcase",
+        "attache case"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à transporter des documents, des dossiers ou un ordinateur.",
+      "lvis": "briefcase"
+    },
+    {
+      "id": "broccoli",
+      "fr": "brocoli",
+      "frArticle": "un brocoli",
+      "en": [
+        "broccoli"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Se mange cuit, à la vapeur par exemple, ou cru.",
+      "coco": "broccoli",
+      "lvis": "broccoli"
+    },
+    {
+      "id": "brooch",
+      "fr": "broche",
+      "frArticle": "une broche",
+      "en": [
+        "brooch",
+        "broach pin"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Bijou fixé par une épingle sur un vêtement pour le décorer.",
+      "lvis": "broach"
+    },
+    {
+      "id": "broom",
+      "fr": "balai",
+      "frArticle": "un balai",
+      "en": [
+        "broom"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à balayer la poussière et les saletés du sol.",
+      "lvis": "broom"
+    },
+    {
+      "id": "brownie",
+      "fr": "brownie",
+      "frArticle": "un brownie",
+      "en": [
+        "brownie",
+        "chocolate brownie"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit gâteau au chocolat très fondant, souvent aux noix.",
+      "coco": "cake",
+      "lvis": "brownie"
+    },
+    {
+      "id": "brussels_sprouts",
+      "fr": "choux de Bruxelles",
+      "frArticle": "des choux de Bruxelles",
+      "en": [
+        "brussels sprouts"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petits choux verts qui se mangent cuits.",
+      "lvis": "brussels_sprouts"
+    },
+    {
+      "id": "bubble_gum",
+      "fr": "chewing-gum",
+      "frArticle": "un chewing-gum",
+      "en": [
+        "bubble gum",
+        "chewing gum"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Gomme à mâcher qu'on peut gonfler en bulles.",
+      "lvis": "bubble_gum"
+    },
+    {
+      "id": "bucket",
+      "fr": "seau",
+      "frArticle": "un seau",
+      "en": [
+        "bucket",
+        "pail"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à transporter de l'eau ou d'autres matières.",
+      "lvis": "bucket"
+    },
+    {
+      "id": "bull",
+      "fr": "taureau",
+      "frArticle": "un taureau",
+      "en": [
+        "bull",
+        "horned cow",
+        "longhorn cattle"
+      ],
+      "category": "Animaux",
+      "usage": "Bovin à cornes, élevé pour sa viande ou pour la reproduction.",
+      "coco": "cow",
+      "lvis": "bull"
+    },
+    {
+      "id": "bulldog",
+      "fr": "bouledogue",
+      "frArticle": "un bouledogue",
+      "en": [
+        "bulldog"
+      ],
+      "category": "Animaux",
+      "usage": "Chien trapu à grosse tête et à mâchoire puissante, souvent animal de compagnie.",
+      "coco": "dog",
+      "lvis": "bulldog"
+    },
+    {
+      "id": "bulldozer",
+      "fr": "bulldozer",
+      "frArticle": "un bulldozer",
+      "en": [
+        "bulldozer"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Engin de chantier muni d'une lame qui pousse et aplanit la terre.",
+      "coco": "truck",
+      "lvis": "bulldozer"
+    },
+    {
+      "id": "bullet_train",
+      "fr": "train à grande vitesse",
+      "frArticle": "un train à grande vitesse",
+      "en": [
+        "bullet train",
+        "high-speed train"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Train rapide pour voyageurs, comme le TGV ou le Shinkansen.",
+      "coco": "train",
+      "lvis": "bullet_train"
+    },
+    {
+      "id": "bulletin_board",
+      "fr": "panneau d'affichage",
+      "frArticle": "un panneau d'affichage",
+      "en": [
+        "bulletin board",
+        "notice board"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à afficher des annonces, des notes ou des documents.",
+      "lvis": "bulletin_board"
+    },
+    {
+      "id": "bulletproof_vest",
+      "fr": "gilet pare-balles",
+      "frArticle": "un gilet pare-balles",
+      "en": [
+        "bulletproof vest"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Gilet de protection conçu pour résister aux projectiles.",
+      "lvis": "bulletproof_vest"
+    },
+    {
+      "id": "megaphone",
+      "fr": "mégaphone",
+      "frArticle": "un mégaphone",
+      "en": [
+        "megaphone",
+        "bullhorn"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à amplifier la voix pour se faire entendre de loin.",
+      "lvis": "bullhorn"
+    },
+    {
+      "id": "bread_roll",
+      "fr": "petit pain",
+      "frArticle": "un petit pain",
+      "en": [
+        "bread roll",
+        "bun"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit pain rond, nature ou sucré, servi au repas ou en sandwich.",
+      "lvis": "bun"
+    },
+    {
+      "id": "bunk_bed",
+      "fr": "lits superposés",
+      "frArticle": "des lits superposés",
+      "en": [
+        "bunk bed"
+      ],
+      "category": "Mobilier",
+      "usage": "Lits placés l'un au-dessus de l'autre pour gagner de la place.",
+      "coco": "bed",
+      "lvis": "bunk_bed"
+    },
+    {
+      "id": "buoy",
+      "fr": "bouée de balisage",
+      "frArticle": "une bouée de balisage",
+      "en": [
+        "buoy",
+        "marker buoy"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Flotteur ancré qui balise un chenal ou signale un danger en mer.",
+      "lvis": "buoy"
+    },
+    {
+      "id": "burrito",
+      "fr": "burrito",
+      "frArticle": "un burrito",
+      "en": [
+        "burrito"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Galette de blé roulée autour d'une garniture, d'origine mexicaine.",
+      "lvis": "burrito"
+    },
+    {
+      "id": "bus",
+      "fr": "bus",
+      "frArticle": "un bus",
+      "en": [
+        "bus",
+        "city bus",
+        "double-decker bus"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Sert à transporter de nombreux passagers sur des lignes régulières.",
+      "coco": "bus",
+      "lvis": "bus_(vehicle)"
+    },
+    {
+      "id": "business_card",
+      "fr": "carte de visite",
+      "frArticle": "une carte de visite",
+      "en": [
+        "business card"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Petite carte qui présente des coordonnées professionnelles.",
+      "lvis": "business_card"
+    },
+    {
+      "id": "butter",
+      "fr": "beurre",
+      "frArticle": "du beurre",
+      "en": [
+        "butter"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Matière grasse tirée du lait, utilisée en cuisine ou sur le pain.",
+      "lvis": "butter"
+    },
+    {
+      "id": "butterfly",
+      "fr": "papillon",
+      "frArticle": "un papillon",
+      "en": [
+        "butterfly"
+      ],
+      "category": "Animaux",
+      "usage": "Insecte aux grandes ailes colorées, qui butine les fleurs.",
+      "lvis": "butterfly"
+    },
+    {
+      "id": "button",
+      "fr": "bouton",
+      "frArticle": "un bouton",
+      "en": [
+        "button",
+        "clothing button"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à fermer un vêtement en passant dans une boutonnière.",
+      "lvis": "button"
+    },
+    {
+      "id": "taxi",
+      "fr": "taxi",
+      "frArticle": "un taxi",
+      "en": [
+        "taxi",
+        "cab"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Voiture avec chauffeur qui transporte des passagers contre paiement.",
+      "coco": "car",
+      "lvis": "cab_(taxi)"
+    },
+    {
+      "id": "cabinet",
+      "fr": "meuble de rangement",
+      "frArticle": "un meuble de rangement",
+      "en": [
+        "cabinet",
+        "storage cabinet"
+      ],
+      "category": "Mobilier",
+      "usage": "Meuble à portes et à étagères qui sert à ranger.",
+      "lvis": "cabinet"
+    },
+    {
+      "id": "locker",
+      "fr": "casier",
+      "frArticle": "un casier",
+      "en": [
+        "locker",
+        "storage locker"
+      ],
+      "category": "Mobilier",
+      "usage": "Compartiment fermant à clé pour ranger vêtements et affaires.",
+      "lvis": "locker"
+    },
+    {
+      "id": "cake",
+      "fr": "gâteau",
+      "frArticle": "un gâteau",
+      "en": [
+        "cake"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Se mange en dessert ou pour une fête ; vérifiez vous-même les allergènes.",
+      "coco": "cake",
+      "lvis": "cake"
+    },
+    {
+      "id": "calculator",
+      "fr": "calculatrice",
+      "frArticle": "une calculatrice",
+      "en": [
+        "calculator"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à faire des calculs.",
+      "lvis": "calculator"
+    },
+    {
+      "id": "calendar",
+      "fr": "calendrier",
+      "frArticle": "un calendrier",
+      "en": [
+        "calendar",
+        "wall calendar"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à repérer les jours et à noter les rendez-vous.",
+      "lvis": "calendar"
+    },
+    {
+      "id": "calf",
+      "fr": "veau",
+      "frArticle": "un veau",
+      "en": [
+        "calf",
+        "young cow"
+      ],
+      "category": "Animaux",
+      "usage": "C'est le petit de la vache, un jeune animal d'élevage.",
+      "coco": "cow",
+      "lvis": "calf"
+    },
+    {
+      "id": "camcorder",
+      "fr": "caméscope",
+      "frArticle": "un caméscope",
+      "en": [
+        "camcorder",
+        "video camera"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à filmer et à enregistrer des vidéos.",
+      "lvis": "camcorder"
+    },
+    {
+      "id": "camel",
+      "fr": "chameau",
+      "frArticle": "un chameau",
+      "en": [
+        "camel",
+        "dromedary"
+      ],
+      "category": "Animaux",
+      "usage": "Animal à bosses des régions désertiques, qui porte des charges ou se monte.",
+      "lvis": "camel"
+    },
+    {
+      "id": "camera",
+      "fr": "appareil photo",
+      "frArticle": "un appareil photo",
+      "en": [
+        "camera",
+        "photo camera"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à prendre des photos.",
+      "lvis": "camera"
+    },
+    {
+      "id": "camera_lens",
+      "fr": "objectif photo",
+      "frArticle": "un objectif photo",
+      "en": [
+        "camera lens"
+      ],
+      "category": "Électronique",
+      "usage": "Se fixe sur un appareil photo pour former l'image et régler le cadrage.",
+      "lvis": "camera_lens"
+    },
+    {
+      "id": "camper",
+      "fr": "camping-car",
+      "frArticle": "un camping-car",
+      "en": [
+        "camper van",
+        "motor home",
+        "RV"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Véhicule aménagé pour dormir et vivre pendant un voyage.",
+      "lvis": "camper_(vehicle)"
+    },
+    {
+      "id": "tin_can",
+      "fr": "boîte de conserve",
+      "frArticle": "une boîte de conserve",
+      "en": [
+        "tin can",
+        "can",
+        "canned food"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Récipient métallique fermé hermétiquement qui conserve aliments ou boissons.",
+      "lvis": "can"
+    },
+    {
+      "id": "can_opener",
+      "fr": "ouvre-boîte",
+      "frArticle": "un ouvre-boîte",
+      "en": [
+        "can opener",
+        "tin opener"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à ouvrir les boîtes de conserve.",
+      "lvis": "can_opener"
+    },
+    {
+      "id": "candle",
+      "fr": "bougie",
+      "frArticle": "une bougie",
+      "en": [
+        "candle"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à éclairer ou à créer une ambiance grâce à sa flamme.",
+      "lvis": "candle"
+    },
+    {
+      "id": "candle_holder",
+      "fr": "bougeoir",
+      "frArticle": "un bougeoir",
+      "en": [
+        "candle holder",
+        "candlestick"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à tenir une ou plusieurs bougies.",
+      "lvis": "candle_holder"
+    },
+    {
+      "id": "candy_bar",
+      "fr": "barre chocolatée",
+      "frArticle": "une barre chocolatée",
+      "en": [
+        "candy bar",
+        "chocolate candy bar"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Friandise en barre, souvent au chocolat, mangée en en-cas.",
+      "lvis": "candy_bar"
+    },
+    {
+      "id": "candy_cane",
+      "fr": "sucre d'orge",
+      "frArticle": "un sucre d'orge",
+      "en": [
+        "candy cane"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Bonbon dur en forme de canne, rayé, typique de Noël.",
+      "lvis": "candy_cane"
+    },
+    {
+      "id": "walking_cane",
+      "fr": "canne",
+      "frArticle": "une canne",
+      "en": [
+        "walking cane",
+        "cane"
+      ],
+      "category": "Santé",
+      "usage": "Sert d'appui pour marcher plus facilement.",
+      "lvis": "walking_cane"
+    },
+    {
+      "id": "canister",
+      "fr": "boîte de conservation",
+      "frArticle": "une boîte de conservation",
+      "en": [
+        "kitchen canister",
+        "storage tin",
+        "canister"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à conserver des aliments secs comme le thé, le café ou la farine.",
+      "lvis": "canister"
+    },
+    {
+      "id": "canoe",
+      "fr": "canoë",
+      "frArticle": "un canoë",
+      "en": [
+        "canoe"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Petite embarcation légère qu'on fait avancer avec une pagaie.",
+      "coco": "boat",
+      "lvis": "canoe"
+    },
+    {
+      "id": "cantaloupe",
+      "fr": "melon",
+      "frArticle": "un melon",
+      "en": [
+        "cantaloupe",
+        "cantaloupe melon"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Fruit rond à chair orange et sucrée, mangé frais.",
+      "lvis": "cantaloup"
+    },
+    {
+      "id": "canteen",
+      "fr": "gourde",
+      "frArticle": "une gourde",
+      "en": [
+        "canteen",
+        "water flask"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à transporter de l'eau en randonnée ou en voyage.",
+      "coco": "bottle",
+      "lvis": "canteen"
+    },
+    {
+      "id": "cap_headwear",
+      "fr": "couvre-chef",
+      "frArticle": "un couvre-chef",
+      "en": [
+        "cap",
+        "hat cap"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à couvrir la tête ; coiffure ajustée, avec ou sans visière.",
+      "lvis": "cap_(headwear)"
+    },
+    {
+      "id": "bottle_cap",
+      "fr": "bouchon de bouteille",
+      "frArticle": "un bouchon de bouteille",
+      "en": [
+        "bottle cap",
+        "bottle lid"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à fermer une bouteille.",
+      "lvis": "bottle_cap"
+    },
+    {
+      "id": "cape",
+      "fr": "cape",
+      "frArticle": "une cape",
+      "en": [
+        "cape"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Vêtement ample sans manches, porté sur les épaules.",
+      "lvis": "cape"
+    },
+    {
+      "id": "cappuccino",
+      "fr": "cappuccino",
+      "frArticle": "un cappuccino",
+      "en": [
+        "cappuccino"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Café expresso surmonté de lait chaud mousseux.",
+      "coco": "cup",
+      "lvis": "cappuccino"
+    },
+    {
+      "id": "car",
+      "fr": "voiture",
+      "frArticle": "une voiture",
+      "en": [
+        "car",
+        "automobile"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Sert à transporter des personnes et des affaires sur la route.",
+      "coco": "car",
+      "lvis": "car_(automobile)"
+    },
+    {
+      "id": "railcar",
+      "fr": "wagon",
+      "frArticle": "un wagon",
+      "en": [
+        "railway car",
+        "train car",
+        "railroad car"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Voiture ou wagon d'un train, pour les voyageurs ou les marchandises.",
+      "coco": "train",
+      "lvis": "railcar_(part_of_a_train)"
+    },
+    {
+      "id": "elevator_car",
+      "fr": "cabine d'ascenseur",
+      "frArticle": "une cabine d'ascenseur",
+      "en": [
+        "elevator car",
+        "elevator cabin"
+      ],
+      "category": "Divers",
+      "usage": "Cabine qui transporte les personnes d'un étage à l'autre.",
+      "lvis": "elevator_car"
+    },
+    {
+      "id": "car_battery",
+      "fr": "batterie de voiture",
+      "frArticle": "une batterie de voiture",
+      "en": [
+        "car battery"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Fournit l'électricité pour démarrer un véhicule et alimenter ses équipements.",
+      "lvis": "car_battery"
+    },
+    {
+      "id": "identity_card",
+      "fr": "carte d'identité",
+      "frArticle": "une carte d'identité",
+      "en": [
+        "identity card",
+        "ID card"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Document officiel qui prouve l'identité de son titulaire.",
+      "lvis": "identity_card"
+    },
+    {
+      "id": "greeting_card",
+      "fr": "carte de vœux",
+      "frArticle": "une carte de vœux",
+      "en": [
+        "greeting card",
+        "card"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Carte en papier pour envoyer un message, des vœux ou une image.",
+      "lvis": "card"
+    },
+    {
+      "id": "cardigan",
+      "fr": "gilet",
+      "frArticle": "un gilet",
+      "en": [
+        "cardigan"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Veste en maille qui se ferme devant par des boutons ou une fermeture.",
+      "lvis": "cardigan"
+    },
+    {
+      "id": "cargo_ship",
+      "fr": "cargo",
+      "frArticle": "un cargo",
+      "en": [
+        "cargo ship",
+        "container ship"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Navire qui transporte des marchandises.",
+      "coco": "boat",
+      "lvis": "cargo_ship"
+    },
+    {
+      "id": "carnation",
+      "fr": "œillet",
+      "frArticle": "un œillet",
+      "en": [
+        "carnation"
+      ],
+      "category": "Plantes et nature",
+      "usage": "Fleur parfumée rose, rouge ou blanche, souvent offerte en bouquet.",
+      "lvis": "carnation"
+    },
+    {
+      "id": "horse_carriage",
+      "fr": "calèche",
+      "frArticle": "une calèche",
+      "en": [
+        "horse-drawn carriage",
+        "horse carriage"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Voiture à roues tirée par un ou plusieurs chevaux.",
+      "lvis": "horse_carriage"
+    },
+    {
+      "id": "carrot",
+      "fr": "carotte",
+      "frArticle": "une carotte",
+      "en": [
+        "carrot"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Se mange crue, râpée ou cuite.",
+      "coco": "carrot",
+      "lvis": "carrot"
+    },
+    {
+      "id": "tote_bag",
+      "fr": "cabas",
+      "frArticle": "un cabas",
+      "en": [
+        "tote bag",
+        "canvas tote bag"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Grand sac à poignées pour transporter des courses ou des affaires.",
+      "coco": "handbag",
+      "lvis": "tote_bag"
+    },
+    {
+      "id": "cart",
+      "fr": "charrette",
+      "frArticle": "une charrette",
+      "en": [
+        "cart",
+        "horse cart"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Voiture à deux roues tirée par un animal pour transporter des charges.",
+      "lvis": "cart"
+    },
+    {
+      "id": "carton",
+      "fr": "brique de lait",
+      "frArticle": "une brique de lait",
+      "en": [
+        "milk carton",
+        "juice carton",
+        "carton"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Emballage en carton qui contient du lait, du jus ou d'autres boissons.",
+      "lvis": "carton"
+    },
+    {
+      "id": "cash_register",
+      "fr": "caisse enregistreuse",
+      "frArticle": "une caisse enregistreuse",
+      "en": [
+        "cash register"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à enregistrer les ventes et à ranger l'argent dans un commerce.",
+      "lvis": "cash_register"
+    },
+    {
+      "id": "casserole",
+      "fr": "gratin",
+      "frArticle": "un gratin",
+      "en": [
+        "casserole dish",
+        "baked casserole"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Plat cuit au four et servi dans son récipient, comme un gratin.",
+      "lvis": "casserole"
+    },
+    {
+      "id": "cassette",
+      "fr": "cassette",
+      "frArticle": "une cassette",
+      "en": [
+        "cassette tape",
+        "cassette"
+      ],
+      "category": "Électronique",
+      "usage": "Boîtier à bande magnétique pour enregistrer et écouter du son ou des vidéos.",
+      "lvis": "cassette"
+    },
+    {
+      "id": "cast",
+      "fr": "plâtre",
+      "frArticle": "un plâtre",
+      "en": [
+        "plaster cast",
+        "arm cast"
+      ],
+      "category": "Santé",
+      "usage": "Coque rigide qui immobilise un os cassé pendant sa guérison.",
+      "lvis": "cast"
+    },
+    {
+      "id": "cat",
+      "fr": "chat",
+      "frArticle": "un chat",
+      "en": [
+        "cat"
+      ],
+      "category": "Animaux",
+      "usage": "C'est un animal de compagnie : il a besoin de nourriture, d'eau et d'attention.",
+      "coco": "cat",
+      "lvis": "cat"
+    },
+    {
+      "id": "cauliflower",
+      "fr": "chou-fleur",
+      "frArticle": "un chou-fleur",
+      "en": [
+        "cauliflower"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Légume à grosse tête blanche, mangé cuit ou cru.",
+      "lvis": "cauliflower"
+    },
+    {
+      "id": "cayenne_pepper",
+      "fr": "piment de Cayenne",
+      "frArticle": "du piment de Cayenne",
+      "en": [
+        "cayenne pepper",
+        "chili powder"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Épice rouge en poudre, très piquante, qui relève les plats.",
+      "lvis": "cayenne_(spice)"
+    },
+    {
+      "id": "cd_player",
+      "fr": "lecteur CD",
+      "frArticle": "un lecteur CD",
+      "en": [
+        "CD player"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à lire des disques compacts audio.",
+      "lvis": "CD_player"
+    },
+    {
+      "id": "celery",
+      "fr": "céleri",
+      "frArticle": "du céleri",
+      "en": [
+        "celery"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Légume aux tiges croquantes, mangé cru ou cuit.",
+      "lvis": "celery"
+    },
+    {
+      "id": "cell_phone",
+      "fr": "téléphone",
+      "frArticle": "un téléphone",
+      "en": [
+        "cell phone",
+        "smartphone",
+        "mobile phone"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à appeler, envoyer des messages, photographier et utiliser des applications.",
+      "coco": "cell phone",
+      "lvis": "cellular_telephone"
+    },
+    {
+      "id": "chair",
+      "fr": "chaise",
+      "frArticle": "une chaise",
+      "en": [
+        "chair"
+      ],
+      "category": "Mobilier",
+      "usage": "Sert à s'asseoir, par exemple à table ou au bureau.",
+      "coco": "chair",
+      "lvis": "chair"
+    },
+    {
+      "id": "chaise_longue",
+      "fr": "chaise longue",
+      "frArticle": "une chaise longue",
+      "en": [
+        "chaise longue",
+        "lounge chair",
+        "daybed"
+      ],
+      "category": "Mobilier",
+      "usage": "Siège allongé qui permet de s'étendre pour se reposer.",
+      "lvis": "chaise_longue"
+    },
+    {
+      "id": "chalice",
+      "fr": "calice",
+      "frArticle": "un calice",
+      "en": [
+        "chalice",
+        "goblet"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Coupe à pied, utilisée notamment lors de la messe.",
+      "lvis": "chalice"
+    },
+    {
+      "id": "chandelier",
+      "fr": "lustre",
+      "frArticle": "un lustre",
+      "en": [
+        "chandelier"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Luminaire suspendu au plafond, souvent à plusieurs branches.",
+      "lvis": "chandelier"
+    },
+    {
+      "id": "checkbook",
+      "fr": "chéquier",
+      "frArticle": "un chéquier",
+      "en": [
+        "checkbook",
+        "chequebook"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Carnet de chèques qui sert à payer.",
+      "lvis": "checkbook"
+    },
+    {
+      "id": "checkerboard",
+      "fr": "damier",
+      "frArticle": "un damier",
+      "en": [
+        "checkerboard",
+        "checkers board"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Plateau à cases alternées sur lequel on joue aux dames.",
+      "lvis": "checkerboard"
+    },
+    {
+      "id": "cherry",
+      "fr": "cerise",
+      "frArticle": "une cerise",
+      "en": [
+        "cherry",
+        "cherries"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit fruit rouge à noyau, mangé frais ou en dessert.",
+      "lvis": "cherry"
+    },
+    {
+      "id": "chessboard",
+      "fr": "échiquier",
+      "frArticle": "un échiquier",
+      "en": [
+        "chessboard",
+        "chess board"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Plateau de 64 cases sur lequel on joue aux échecs.",
+      "lvis": "chessboard"
+    },
+    {
+      "id": "chicken_animal",
+      "fr": "poule",
+      "frArticle": "une poule",
+      "en": [
+        "chicken",
+        "hen"
+      ],
+      "category": "Animaux",
+      "usage": "Oiseau de basse-cour élevé pour ses œufs ou sa viande.",
+      "coco": "bird",
+      "lvis": "chicken_(animal)"
+    },
+    {
+      "id": "chickpea",
+      "fr": "pois chiches",
+      "frArticle": "des pois chiches",
+      "en": [
+        "chickpeas",
+        "garbanzo beans"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Légumineuses rondes, mangées cuites, en houmous ou en salade.",
+      "lvis": "chickpea"
+    },
+    {
+      "id": "chili_pepper",
+      "fr": "piment",
+      "frArticle": "un piment",
+      "en": [
+        "chili pepper",
+        "hot pepper"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit légume très piquant qui relève les plats.",
+      "lvis": "chili_(vegetable)"
+    },
+    {
+      "id": "chime",
+      "fr": "carillon",
+      "frArticle": "un carillon",
+      "en": [
+        "chimes",
+        "gong"
+      ],
+      "category": "Musique",
+      "usage": "Ensemble de cloches ou de tubes qui sonnent quand on les frappe.",
+      "lvis": "chime"
+    },
+    {
+      "id": "chinaware",
+      "fr": "vaisselle en porcelaine",
+      "frArticle": "de la vaisselle en porcelaine",
+      "en": [
+        "porcelain dishes",
+        "china dinnerware"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Vaisselle fine en porcelaine, souvent sortie pour les grandes occasions.",
+      "lvis": "chinaware"
+    },
+    {
+      "id": "potato_chips",
+      "fr": "chips",
+      "frArticle": "des chips",
+      "en": [
+        "potato chips",
+        "crisps"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Fines tranches de pomme de terre frites, mangées en apéritif.",
+      "lvis": "crisp_(potato_chip)"
+    },
+    {
+      "id": "poker_chip",
+      "fr": "jeton de poker",
+      "frArticle": "un jeton de poker",
+      "en": [
+        "poker chip",
+        "casino chip"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Petit disque qui remplace l'argent dans les jeux de cartes.",
+      "lvis": "poker_chip"
+    },
+    {
+      "id": "chocolate_bar",
+      "fr": "tablette de chocolat",
+      "frArticle": "une tablette de chocolat",
+      "en": [
+        "chocolate bar"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Chocolat en tablette, mangé en dessert ou en en-cas.",
+      "lvis": "chocolate_bar"
+    },
+    {
+      "id": "chocolate_cake",
+      "fr": "gâteau au chocolat",
+      "frArticle": "un gâteau au chocolat",
+      "en": [
+        "chocolate cake"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Gâteau à base de chocolat, servi en dessert.",
+      "coco": "cake",
+      "lvis": "chocolate_cake"
+    },
+    {
+      "id": "chocolate_milk",
+      "fr": "lait chocolaté",
+      "frArticle": "un lait chocolaté",
+      "en": [
+        "chocolate milk"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Boisson de lait parfumé au chocolat, servie froide ou chaude.",
+      "lvis": "chocolate_milk"
+    },
+    {
+      "id": "chocolate_mousse",
+      "fr": "mousse au chocolat",
+      "frArticle": "une mousse au chocolat",
+      "en": [
+        "chocolate mousse"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Dessert léger et aérien à base de chocolat.",
+      "lvis": "chocolate_mousse"
+    },
+    {
+      "id": "collar",
+      "fr": "collier",
+      "frArticle": "un collier",
+      "en": [
+        "collar",
+        "choker necklace",
+        "shirt collar"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Bande portée autour du cou : col de chemise, collier ras-de-cou ou collier pour animal.",
+      "lvis": "choker"
+    },
+    {
+      "id": "cutting_board",
+      "fr": "planche à découper",
+      "frArticle": "une planche à découper",
+      "en": [
+        "cutting board",
+        "chopping board"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à couper la viande ou les légumes sans abîmer le plan de travail.",
+      "lvis": "chopping_board"
+    },
+    {
+      "id": "chopsticks",
+      "fr": "baguettes",
+      "frArticle": "des baguettes",
+      "en": [
+        "chopsticks"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Paire de bâtonnets qui sert à saisir les aliments pour manger.",
+      "lvis": "chopstick"
+    },
+    {
+      "id": "christmas_tree",
+      "fr": "sapin de Noël",
+      "frArticle": "un sapin de Noël",
+      "en": [
+        "Christmas tree"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sapin décoré de guirlandes et de boules pour fêter Noël.",
+      "lvis": "Christmas_tree"
+    },
+    {
+      "id": "playground_slide",
+      "fr": "toboggan",
+      "frArticle": "un toboggan",
+      "en": [
+        "playground slide",
+        "slide"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Structure inclinée sur laquelle les enfants glissent pour jouer.",
+      "lvis": "slide"
+    },
+    {
+      "id": "cider",
+      "fr": "cidre",
+      "frArticle": "du cidre",
+      "en": [
+        "cider"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Boisson pétillante faite à partir de jus de pomme fermenté.",
+      "lvis": "cider"
+    },
+    {
+      "id": "cigar_box",
+      "fr": "boîte à cigares",
+      "frArticle": "une boîte à cigares",
+      "en": [
+        "cigar box"
+      ],
+      "category": "Divers",
+      "usage": "Boîte qui sert à conserver les cigares.",
+      "lvis": "cigar_box"
+    },
+    {
+      "id": "cigarette",
+      "fr": "cigarette",
+      "frArticle": "une cigarette",
+      "en": [
+        "cigarette"
+      ],
+      "category": "Divers",
+      "usage": "Tabac roulé dans du papier, destiné à être fumé.",
+      "lvis": "cigarette"
+    },
+    {
+      "id": "cigarette_pack",
+      "fr": "paquet de cigarettes",
+      "frArticle": "un paquet de cigarettes",
+      "en": [
+        "cigarette pack",
+        "cigarette case"
+      ],
+      "category": "Divers",
+      "usage": "Étui ou paquet qui contient des cigarettes.",
+      "lvis": "cigarette_case"
+    },
+    {
+      "id": "toilet_tank",
+      "fr": "réservoir de chasse d'eau",
+      "frArticle": "un réservoir de chasse d'eau",
+      "en": [
+        "toilet tank",
+        "cistern"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Réservoir d'eau qui sert à vidanger la cuvette des toilettes.",
+      "lvis": "cistern"
+    },
+    {
+      "id": "clarinet",
+      "fr": "clarinette",
+      "frArticle": "une clarinette",
+      "en": [
+        "clarinet"
+      ],
+      "category": "Musique",
+      "usage": "Instrument à vent à anche simple et à tube droit.",
+      "lvis": "clarinet"
+    },
+    {
+      "id": "clasp",
+      "fr": "fermoir",
+      "frArticle": "un fermoir",
+      "en": [
+        "clasp"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à fermer un bijou, un sac ou une ceinture.",
+      "lvis": "clasp"
+    },
+    {
+      "id": "cleaning_product",
+      "fr": "produit nettoyant",
+      "frArticle": "un produit nettoyant",
+      "en": [
+        "cleaning spray bottle",
+        "cleaning product",
+        "cleanser"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à nettoyer et à dégraisser les surfaces.",
+      "lvis": "cleansing_agent"
+    },
+    {
+      "id": "clementine",
+      "fr": "clémentine",
+      "frArticle": "une clémentine",
+      "en": [
+        "clementine"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit agrume sucré, facile à éplucher.",
+      "coco": "orange",
+      "lvis": "clementine"
+    },
+    {
+      "id": "binder_clip",
+      "fr": "pince à documents",
+      "frArticle": "une pince à documents",
+      "en": [
+        "binder clip",
+        "clip"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Petite attache qui maintient ensemble des papiers ou d'autres objets.",
+      "lvis": "clip"
+    },
+    {
+      "id": "clipboard",
+      "fr": "porte-bloc",
+      "frArticle": "un porte-bloc",
+      "en": [
+        "clipboard"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Planchette à pince qui tient les feuilles pour écrire debout.",
+      "lvis": "clipboard"
+    },
+    {
+      "id": "pruning_shears",
+      "fr": "sécateur",
+      "frArticle": "un sécateur",
+      "en": [
+        "pruning shears",
+        "garden clippers",
+        "hedge shears"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Sert à tailler les branches, les haies ou les fleurs.",
+      "lvis": "clippers_(for_plants)"
+    },
+    {
+      "id": "clock",
+      "fr": "horloge",
+      "frArticle": "une horloge",
+      "en": [
+        "clock",
+        "analog clock"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à indiquer l'heure ; certaines servent aussi de réveil.",
+      "coco": "clock",
+      "lvis": "clock"
+    },
+    {
+      "id": "clock_tower",
+      "fr": "tour d'horloge",
+      "frArticle": "une tour d'horloge",
+      "en": [
+        "clock tower"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Tour portant une grande horloge visible de loin.",
+      "coco": "clock",
+      "lvis": "clock_tower"
+    },
+    {
+      "id": "laundry_basket",
+      "fr": "panier à linge",
+      "frArticle": "un panier à linge",
+      "en": [
+        "laundry basket",
+        "clothes hamper"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à rassembler le linge sale avant la lessive.",
+      "lvis": "clothes_hamper"
+    },
+    {
+      "id": "clothespin",
+      "fr": "pince à linge",
+      "frArticle": "une pince à linge",
+      "en": [
+        "clothespin",
+        "clothes peg"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à accrocher le linge sur un fil pour le faire sécher.",
+      "lvis": "clothespin"
+    },
+    {
+      "id": "clutch_bag",
+      "fr": "pochette",
+      "frArticle": "une pochette",
+      "en": [
+        "clutch bag",
+        "evening clutch"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Petit sac sans bandoulière tenu à la main, souvent pour une soirée.",
+      "coco": "handbag",
+      "lvis": "clutch_bag"
+    },
+    {
+      "id": "coaster",
+      "fr": "sous-verre",
+      "frArticle": "un sous-verre",
+      "en": [
+        "coaster",
+        "drink coaster"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Protège la table des traces laissées par les verres et les tasses.",
+      "lvis": "coaster"
+    },
+    {
+      "id": "coat",
+      "fr": "manteau",
+      "frArticle": "un manteau",
+      "en": [
+        "coat",
+        "overcoat"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à se protéger du froid à l'extérieur.",
+      "lvis": "coat"
+    },
+    {
+      "id": "coat_hanger",
+      "fr": "cintre",
+      "frArticle": "un cintre",
+      "en": [
+        "coat hanger",
+        "clothes hanger"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à suspendre les vêtements pour éviter qu'ils se froissent.",
+      "lvis": "coat_hanger"
+    },
+    {
+      "id": "coat_rack",
+      "fr": "portemanteau",
+      "frArticle": "un portemanteau",
+      "en": [
+        "coat rack",
+        "hat rack"
+      ],
+      "category": "Mobilier",
+      "usage": "Sert à accrocher manteaux, chapeaux et sacs.",
+      "lvis": "coatrack"
+    },
+    {
+      "id": "rooster",
+      "fr": "coq",
+      "frArticle": "un coq",
+      "en": [
+        "rooster",
+        "cock"
+      ],
+      "category": "Animaux",
+      "usage": "Mâle de la poule, connu pour son chant matinal.",
+      "coco": "bird",
+      "lvis": "cock"
+    },
+    {
+      "id": "cockroach",
+      "fr": "cafard",
+      "frArticle": "un cafard",
+      "en": [
+        "cockroach"
+      ],
+      "category": "Animaux",
+      "usage": "Insecte nocturne, parfois nuisible dans les maisons.",
+      "lvis": "cockroach"
+    },
+    {
+      "id": "hot_chocolate",
+      "fr": "chocolat chaud",
+      "frArticle": "un chocolat chaud",
+      "en": [
+        "hot chocolate",
+        "cocoa drink"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Boisson chaude à base de cacao, de lait et de sucre.",
+      "coco": "cup",
+      "lvis": "cocoa_(beverage)"
+    },
+    {
+      "id": "coconut",
+      "fr": "noix de coco",
+      "frArticle": "une noix de coco",
+      "en": [
+        "coconut"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Gros fruit à coque dure, dont on mange la chair et boit l'eau.",
+      "lvis": "coconut"
+    },
+    {
+      "id": "coffee_machine",
+      "fr": "machine à café",
+      "frArticle": "une machine à café",
+      "en": [
+        "coffee machine",
+        "coffee maker",
+        "espresso machine"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à préparer du café automatiquement.",
+      "lvis": "coffee_maker"
+    },
+    {
+      "id": "coffee_table",
+      "fr": "table basse",
+      "frArticle": "une table basse",
+      "en": [
+        "coffee table"
+      ],
+      "category": "Mobilier",
+      "usage": "Table basse de salon où l'on pose boissons, livres ou magazines.",
+      "coco": "dining table",
+      "lvis": "coffee_table"
+    },
+    {
+      "id": "coffeepot",
+      "fr": "verseuse à café",
+      "frArticle": "une verseuse à café",
+      "en": [
+        "coffee pot",
+        "coffeepot"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Récipient à bec verseur qui sert à préparer ou à servir le café.",
+      "lvis": "coffeepot"
+    },
+    {
+      "id": "coin",
+      "fr": "pièce de monnaie",
+      "frArticle": "une pièce de monnaie",
+      "en": [
+        "coin"
+      ],
+      "category": "Divers",
+      "usage": "Petit disque de métal qui sert à payer.",
+      "lvis": "coin"
+    },
+    {
+      "id": "colander",
+      "fr": "passoire",
+      "frArticle": "une passoire",
+      "en": [
+        "colander"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à égoutter les pâtes ou à rincer les aliments.",
+      "lvis": "colander"
+    },
+    {
+      "id": "coleslaw",
+      "fr": "salade de chou",
+      "frArticle": "une salade de chou",
+      "en": [
+        "coleslaw"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Salade de chou cru râpé, souvent assaisonnée de mayonnaise.",
+      "lvis": "coleslaw"
+    },
+    {
+      "id": "combination_lock",
+      "fr": "cadenas à code",
+      "frArticle": "un cadenas à code",
+      "en": [
+        "combination lock"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Cadenas qui s'ouvre en tournant des molettes dans le bon ordre.",
+      "lvis": "combination_lock"
+    },
+    {
+      "id": "pacifier",
+      "fr": "tétine",
+      "frArticle": "une tétine",
+      "en": [
+        "pacifier",
+        "baby pacifier",
+        "teething ring"
+      ],
+      "category": "Divers",
+      "usage": "Sert à apaiser un bébé, qui la tète ou la mordille.",
+      "lvis": "pacifier"
+    },
+    {
+      "id": "comic_book",
+      "fr": "bande dessinée",
+      "frArticle": "une bande dessinée",
+      "en": [
+        "comic book"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Livre ou magazine qui raconte une histoire en images.",
+      "coco": "book",
+      "lvis": "comic_book"
+    },
+    {
+      "id": "compass",
+      "fr": "boussole",
+      "frArticle": "une boussole",
+      "en": [
+        "compass"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à trouver le nord et à s'orienter.",
+      "lvis": "compass"
+    },
+    {
+      "id": "keyboard",
+      "fr": "clavier",
+      "frArticle": "un clavier",
+      "en": [
+        "computer keyboard",
+        "keyboard"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à écrire et à commander un ordinateur ou un autre appareil.",
+      "coco": "keyboard",
+      "lvis": "computer_keyboard"
+    },
+    {
+      "id": "condiment",
+      "fr": "condiment",
+      "frArticle": "un condiment",
+      "en": [
+        "condiment",
+        "sauce bottle",
+        "ketchup and mustard"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Sauce ou épice qui relève le goût des plats, comme la moutarde.",
+      "lvis": "condiment"
+    },
+    {
+      "id": "traffic_cone",
+      "fr": "cône de signalisation",
+      "frArticle": "un cône de signalisation",
+      "en": [
+        "traffic cone"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Sert à signaler un danger ou à baliser une zone sur la route.",
+      "lvis": "cone"
+    },
+    {
+      "id": "game_controller",
+      "fr": "manette",
+      "frArticle": "une manette",
+      "en": [
+        "game controller",
+        "controller",
+        "gamepad"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à commander une console de jeu ou une machine.",
+      "lvis": "control"
+    },
+    {
+      "id": "convertible",
+      "fr": "décapotable",
+      "frArticle": "une décapotable",
+      "en": [
+        "convertible car"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Voiture dont le toit se replie ou s'enlève.",
+      "coco": "car",
+      "lvis": "convertible_(automobile)"
+    },
+    {
+      "id": "sofa_bed",
+      "fr": "canapé-lit",
+      "frArticle": "un canapé-lit",
+      "en": [
+        "sofa bed"
+      ],
+      "category": "Mobilier",
+      "usage": "Canapé qui se déplie pour se transformer en lit.",
+      "coco": "couch",
+      "lvis": "sofa_bed"
+    },
+    {
+      "id": "cookie",
+      "fr": "biscuit",
+      "frArticle": "un biscuit",
+      "en": [
+        "cookie",
+        "biscuit"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit gâteau sec et sucré, mangé au goûter ou au dessert.",
+      "lvis": "cookie"
+    },
+    {
+      "id": "cooking_utensil",
+      "fr": "ustensile de cuisine",
+      "frArticle": "un ustensile de cuisine",
+      "en": [
+        "cooking utensil",
+        "kitchen utensil"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à préparer, remuer ou servir les aliments en cuisine.",
+      "lvis": "cooking_utensil"
+    },
+    {
+      "id": "cooler",
+      "fr": "glacière",
+      "frArticle": "une glacière",
+      "en": [
+        "cooler",
+        "ice chest"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à garder au frais aliments et boissons, en pique-nique ou en voyage.",
+      "lvis": "cooler_(for_food)"
+    },
+    {
+      "id": "cork",
+      "fr": "bouchon de liège",
+      "frArticle": "un bouchon de liège",
+      "en": [
+        "wine cork",
+        "bottle cork"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à boucher une bouteille, surtout de vin.",
+      "lvis": "cork_(bottle_plug)"
+    },
+    {
+      "id": "corkboard",
+      "fr": "tableau en liège",
+      "frArticle": "un tableau en liège",
+      "en": [
+        "cork board",
+        "corkboard"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Panneau en liège sur lequel on punaise des notes et des photos.",
+      "lvis": "corkboard"
+    },
+    {
+      "id": "corkscrew",
+      "fr": "tire-bouchon",
+      "frArticle": "un tire-bouchon",
+      "en": [
+        "corkscrew"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à retirer le bouchon de liège d'une bouteille.",
+      "lvis": "corkscrew"
+    },
+    {
+      "id": "corn",
+      "fr": "maïs",
+      "frArticle": "du maïs",
+      "en": [
+        "corn on the cob",
+        "corn",
+        "maize"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Céréale dont on mange les grains, en épi, en salade ou en pop-corn.",
+      "lvis": "edible_corn"
+    },
+    {
+      "id": "cornbread",
+      "fr": "pain de maïs",
+      "frArticle": "un pain de maïs",
+      "en": [
+        "cornbread"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Pain à base de farine de maïs, typique des États-Unis.",
+      "lvis": "cornbread"
+    },
+    {
+      "id": "trumpet",
+      "fr": "trompette",
+      "frArticle": "une trompette",
+      "en": [
+        "trumpet",
+        "cornet"
+      ],
+      "category": "Musique",
+      "usage": "Instrument à vent en cuivre, à pistons et à pavillon évasé.",
+      "lvis": "cornet"
+    },
+    {
+      "id": "cornmeal",
+      "fr": "semoule de maïs",
+      "frArticle": "de la semoule de maïs",
+      "en": [
+        "cornmeal"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Maïs moulu grossièrement, utilisé pour la polenta ou le pain.",
+      "lvis": "cornmeal"
+    },
+    {
+      "id": "corset",
+      "fr": "corset",
+      "frArticle": "un corset",
+      "en": [
+        "corset"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sous-vêtement ajusté qui affine et maintient la taille.",
+      "lvis": "corset"
+    },
+    {
+      "id": "costume",
+      "fr": "déguisement",
+      "frArticle": "un déguisement",
+      "en": [
+        "costume",
+        "fancy dress costume",
+        "traditional costume"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Tenue portée pour se déguiser, ou pour représenter une époque ou un pays.",
+      "lvis": "costume"
+    },
+    {
+      "id": "cougar",
+      "fr": "puma",
+      "frArticle": "un puma",
+      "en": [
+        "cougar",
+        "puma",
+        "mountain lion"
+      ],
+      "category": "Animaux",
+      "usage": "Grand félin sauvage d'Amérique, aussi appelé couguar.",
+      "lvis": "cougar"
+    },
+    {
+      "id": "coverall",
+      "fr": "combinaison de travail",
+      "frArticle": "une combinaison de travail",
+      "en": [
+        "coveralls",
+        "work overalls"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Vêtement d'une pièce porté par-dessus les habits pour les protéger.",
+      "lvis": "coverall"
+    },
+    {
+      "id": "cowbell",
+      "fr": "cloche de vache",
+      "frArticle": "une cloche de vache",
+      "en": [
+        "cowbell"
+      ],
+      "category": "Divers",
+      "usage": "Clochette accrochée au cou des vaches pour les repérer.",
+      "lvis": "cowbell"
+    },
+    {
+      "id": "cowboy_hat",
+      "fr": "chapeau de cow-boy",
+      "frArticle": "un chapeau de cow-boy",
+      "en": [
+        "cowboy hat"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Chapeau à larges bords, typique des éleveurs américains.",
+      "lvis": "cowboy_hat"
+    },
+    {
+      "id": "crab",
+      "fr": "crabe",
+      "frArticle": "un crabe",
+      "en": [
+        "crab"
+      ],
+      "category": "Animaux",
+      "usage": "Crustacé à carapace large et à pinces, qui vit en mer ou sur les plages.",
+      "lvis": "crab_(animal)"
+    },
+    {
+      "id": "crabmeat",
+      "fr": "chair de crabe",
+      "frArticle": "de la chair de crabe",
+      "en": [
+        "crab meat",
+        "crabmeat"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Chair comestible du crabe, servie en salade ou en plat.",
+      "lvis": "crabmeat"
+    },
+    {
+      "id": "cracker",
+      "fr": "biscuit salé",
+      "frArticle": "un biscuit salé",
+      "en": [
+        "cracker",
+        "saltine cracker"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Biscuit salé fin et croustillant, servi à l'apéritif.",
+      "lvis": "cracker"
+    },
+    {
+      "id": "crepe",
+      "fr": "crêpe",
+      "frArticle": "une crêpe",
+      "en": [
+        "crepe",
+        "french crepe"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Galette très fine de pâte cuite, garnie sucrée ou salée.",
+      "lvis": "crape"
+    },
+    {
+      "id": "crate",
+      "fr": "caisse",
+      "frArticle": "une caisse",
+      "en": [
+        "crate",
+        "wooden crate"
+      ],
+      "category": "Divers",
+      "usage": "Grande boîte, souvent en bois, qui sert à transporter des marchandises.",
+      "lvis": "crate"
+    },
+    {
+      "id": "crayon",
+      "fr": "crayon de cire",
+      "frArticle": "un crayon de cire",
+      "en": [
+        "crayon",
+        "wax crayon"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à colorier ou à dessiner, surtout pour les enfants.",
+      "lvis": "crayon"
+    },
+    {
+      "id": "cream_pitcher",
+      "fr": "pot à lait",
+      "frArticle": "un pot à lait",
+      "en": [
+        "creamer jug",
+        "cream pitcher"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Petit pot qui sert à verser du lait ou de la crème.",
+      "lvis": "cream_pitcher"
+    },
+    {
+      "id": "croissant",
+      "fr": "croissant",
+      "frArticle": "un croissant",
+      "en": [
+        "croissant"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Viennoiserie feuilletée en forme de croissant, mangée au petit-déjeuner.",
+      "lvis": "crescent_roll"
+    },
+    {
+      "id": "crib",
+      "fr": "lit de bébé",
+      "frArticle": "un lit de bébé",
+      "en": [
+        "crib",
+        "baby cot"
+      ],
+      "category": "Mobilier",
+      "usage": "Petit lit à barreaux dans lequel dort un bébé.",
+      "coco": "bed",
+      "lvis": "crib"
+    },
+    {
+      "id": "slow_cooker",
+      "fr": "mijoteuse",
+      "frArticle": "une mijoteuse",
+      "en": [
+        "slow cooker",
+        "crock pot"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Appareil qui cuit lentement les plats mijotés.",
+      "lvis": "crock_pot"
+    },
+    {
+      "id": "croutons",
+      "fr": "croûtons",
+      "frArticle": "des croûtons",
+      "en": [
+        "croutons"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petits morceaux de pain grillé servis dans la soupe ou la salade.",
+      "lvis": "crouton"
+    },
+    {
+      "id": "crow",
+      "fr": "corbeau",
+      "frArticle": "un corbeau",
+      "en": [
+        "crow",
+        "raven"
+      ],
+      "category": "Animaux",
+      "usage": "Oiseau noir au cri rauque, courant en ville et à la campagne.",
+      "coco": "bird",
+      "lvis": "crow"
+    },
+    {
+      "id": "crowbar",
+      "fr": "pied-de-biche",
+      "frArticle": "un pied-de-biche",
+      "en": [
+        "crowbar",
+        "pry bar"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Levier en métal qui sert à soulever, forcer ou arracher des clous.",
+      "lvis": "crowbar"
+    },
+    {
+      "id": "crown",
+      "fr": "couronne",
+      "frArticle": "une couronne",
+      "en": [
+        "crown"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Ornement porté sur la tête, symbole de royauté ou accessoire de fête.",
+      "lvis": "crown"
+    },
+    {
+      "id": "crucifix",
+      "fr": "crucifix",
+      "frArticle": "un crucifix",
+      "en": [
+        "crucifix"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Croix portant la figure du Christ, objet de dévotion chrétienne.",
+      "lvis": "crucifix"
+    },
+    {
+      "id": "cruise_ship",
+      "fr": "paquebot de croisière",
+      "frArticle": "un paquebot de croisière",
+      "en": [
+        "cruise ship",
+        "cruise liner"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Grand navire qui emmène des passagers en croisière.",
+      "coco": "boat",
+      "lvis": "cruise_ship"
+    },
+    {
+      "id": "police_car",
+      "fr": "voiture de police",
+      "frArticle": "une voiture de police",
+      "en": [
+        "police car",
+        "patrol car"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Véhicule qu'utilisent les policiers pour patrouiller et intervenir.",
+      "coco": "car",
+      "lvis": "police_cruiser"
+    },
+    {
+      "id": "crumbs",
+      "fr": "miettes",
+      "frArticle": "des miettes",
+      "en": [
+        "crumbs",
+        "bread crumbs"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petits morceaux tombés du pain ou d'un gâteau.",
+      "lvis": "crumb"
+    },
+    {
+      "id": "crutch",
+      "fr": "béquille",
+      "frArticle": "une béquille",
+      "en": [
+        "crutch",
+        "crutches"
+      ],
+      "category": "Santé",
+      "usage": "Sert d'appui pour marcher quand une jambe est blessée.",
+      "lvis": "crutch"
+    },
+    {
+      "id": "cub_animal",
+      "fr": "petit d'animal sauvage",
+      "frArticle": "un petit d'animal sauvage",
+      "en": [
+        "bear cub",
+        "lion cub",
+        "animal cub"
+      ],
+      "category": "Animaux",
+      "usage": "Petit d'un mammifère carnivore, comme l'ours, le loup ou le lion.",
+      "lvis": "cub_(animal)"
+    },
+    {
+      "id": "cube",
+      "fr": "cube",
+      "frArticle": "un cube",
+      "en": [
+        "cube",
+        "toy block"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Bloc en forme de cube, souvent utilisé pour jouer ou construire.",
+      "lvis": "cube"
+    },
+    {
+      "id": "cucumber",
+      "fr": "concombre",
+      "frArticle": "un concombre",
+      "en": [
+        "cucumber"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Légume vert allongé, frais et croquant, mangé cru.",
+      "lvis": "cucumber"
+    },
+    {
+      "id": "cufflinks",
+      "fr": "boutons de manchette",
+      "frArticle": "des boutons de manchette",
+      "en": [
+        "cufflinks"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Servent à fermer les poignets d'une chemise de façon élégante.",
+      "lvis": "cufflink"
+    },
+    {
+      "id": "cup",
+      "fr": "tasse",
+      "frArticle": "une tasse",
+      "en": [
+        "cup",
+        "coffee cup"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à boire des boissons, souvent chaudes : café, thé, chocolat.",
+      "coco": "cup",
+      "lvis": "cup"
+    },
+    {
+      "id": "trophy_cup",
+      "fr": "coupe",
+      "frArticle": "une coupe",
+      "en": [
+        "trophy cup",
+        "trophy"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Coupe en métal remise au vainqueur d'une compétition.",
+      "lvis": "trophy_cup"
+    },
+    {
+      "id": "cupboard",
+      "fr": "placard",
+      "frArticle": "un placard",
+      "en": [
+        "cupboard",
+        "closet"
+      ],
+      "category": "Mobilier",
+      "usage": "Espace de rangement fermé par une porte, souvent intégré au mur.",
+      "lvis": "cupboard"
+    },
+    {
+      "id": "cupcake",
+      "fr": "cupcake",
+      "frArticle": "un cupcake",
+      "en": [
+        "cupcake"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit gâteau individuel cuit en moule, souvent nappé de crème.",
+      "coco": "cake",
+      "lvis": "cupcake"
+    },
+    {
+      "id": "hair_curler",
+      "fr": "bigoudi",
+      "frArticle": "un bigoudi",
+      "en": [
+        "hair curler",
+        "hair roller"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Rouleau autour duquel on enroule les cheveux pour les boucler.",
+      "lvis": "hair_curler"
+    },
+    {
+      "id": "curling_iron",
+      "fr": "fer à friser",
+      "frArticle": "un fer à friser",
+      "en": [
+        "curling iron"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Appareil chauffant qui sert à boucler les cheveux.",
+      "lvis": "curling_iron"
+    },
+    {
+      "id": "curtain",
+      "fr": "rideau",
+      "frArticle": "un rideau",
+      "en": [
+        "curtain",
+        "drapes"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à masquer une fenêtre et à filtrer la lumière.",
+      "lvis": "curtain"
+    },
+    {
+      "id": "cushion",
+      "fr": "coussin",
+      "frArticle": "un coussin",
+      "en": [
+        "cushion",
+        "throw pillow"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à s'appuyer ou à s'asseoir confortablement, et à décorer.",
+      "lvis": "cushion"
+    },
+    {
+      "id": "cymbal",
+      "fr": "cymbale",
+      "frArticle": "une cymbale",
+      "en": [
+        "cymbal"
+      ],
+      "category": "Musique",
+      "usage": "Disque en cuivre qu'on frappe pour produire un son éclatant.",
+      "lvis": "cymbal"
+    },
+    {
+      "id": "dagger",
+      "fr": "dague",
+      "frArticle": "une dague",
+      "en": [
+        "dagger"
+      ],
+      "category": "Divers",
+      "usage": "Couteau court à lame pointue, aujourd'hui surtout objet de collection.",
+      "lvis": "dagger"
+    },
+    {
+      "id": "dalmatian",
+      "fr": "dalmatien",
+      "frArticle": "un dalmatien",
+      "en": [
+        "dalmatian dog"
+      ],
+      "category": "Animaux",
+      "usage": "Chien au pelage blanc tacheté de noir, souvent animal de compagnie.",
+      "coco": "dog",
+      "lvis": "dalmatian"
+    },
+    {
+      "id": "dartboard",
+      "fr": "cible de fléchettes",
+      "frArticle": "une cible de fléchettes",
+      "en": [
+        "dartboard"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Cible ronde sur laquelle on lance des fléchettes pour marquer des points.",
+      "lvis": "dartboard"
+    },
+    {
+      "id": "date_fruit",
+      "fr": "datte",
+      "frArticle": "une datte",
+      "en": [
+        "date fruit",
+        "dates"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Fruit sucré du palmier dattier, souvent mangé sec.",
+      "lvis": "date_(fruit)"
+    },
+    {
+      "id": "deck_chair",
+      "fr": "transat",
+      "frArticle": "un transat",
+      "en": [
+        "deck chair",
+        "beach chair"
+      ],
+      "category": "Mobilier",
+      "usage": "Chaise pliante en toile pour se détendre dehors ou à la plage.",
+      "coco": "chair",
+      "lvis": "deck_chair"
+    },
+    {
+      "id": "deer",
+      "fr": "cerf",
+      "frArticle": "un cerf",
+      "en": [
+        "deer",
+        "stag"
+      ],
+      "category": "Animaux",
+      "usage": "Mammifère des forêts ; le mâle porte des bois qui tombent chaque année.",
+      "lvis": "deer"
+    },
+    {
+      "id": "dental_floss",
+      "fr": "fil dentaire",
+      "frArticle": "du fil dentaire",
+      "en": [
+        "dental floss"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Sert à nettoyer entre les dents.",
+      "lvis": "dental_floss"
+    },
+    {
+      "id": "desk",
+      "fr": "bureau",
+      "frArticle": "un bureau",
+      "en": [
+        "desk"
+      ],
+      "category": "Mobilier",
+      "usage": "Meuble à plateau, souvent avec tiroirs, pour écrire ou travailler.",
+      "coco": "dining table",
+      "lvis": "desk"
+    },
+    {
+      "id": "laundry_detergent",
+      "fr": "lessive",
+      "frArticle": "de la lessive",
+      "en": [
+        "laundry detergent",
+        "detergent"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Produit qui sert à laver le linge.",
+      "lvis": "detergent"
+    },
+    {
+      "id": "diaper",
+      "fr": "couche",
+      "frArticle": "une couche",
+      "en": [
+        "diaper",
+        "nappy"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Sert à recueillir les besoins d'un bébé.",
+      "lvis": "diaper"
+    },
+    {
+      "id": "planner",
+      "fr": "agenda",
+      "frArticle": "un agenda",
+      "en": [
+        "planner",
+        "diary",
+        "journal"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à noter ses rendez-vous, ses tâches ou ses pensées.",
+      "coco": "book",
+      "lvis": "diary"
+    },
+    {
+      "id": "dice",
+      "fr": "dé",
+      "frArticle": "un dé",
+      "en": [
+        "dice",
+        "die"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Petit cube marqué de 1 à 6 points, lancé dans les jeux de société.",
+      "lvis": "die"
+    },
+    {
+      "id": "rowboat",
+      "fr": "barque",
+      "frArticle": "une barque",
+      "en": [
+        "rowboat",
+        "dinghy"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Petite embarcation qu'on fait avancer à la rame.",
+      "coco": "boat",
+      "lvis": "dinghy"
+    },
+    {
+      "id": "dining_table",
+      "fr": "table",
+      "frArticle": "une table",
+      "en": [
+        "dining table",
+        "dinner table"
+      ],
+      "category": "Mobilier",
+      "usage": "Sert à prendre les repas, à poser des objets ou à travailler.",
+      "coco": "dining table",
+      "lvis": "dining_table"
+    },
+    {
+      "id": "tuxedo",
+      "fr": "smoking",
+      "frArticle": "un smoking",
+      "en": [
+        "tuxedo"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Costume habillé de soirée, souvent porté avec un nœud papillon.",
+      "lvis": "tux"
+    },
+    {
+      "id": "serving_dish",
+      "fr": "plat",
+      "frArticle": "un plat",
+      "en": [
+        "serving dish",
+        "dish"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Récipient qui sert à présenter ou à servir des aliments.",
+      "lvis": "dish"
+    },
+    {
+      "id": "satellite_dish",
+      "fr": "antenne parabolique",
+      "frArticle": "une antenne parabolique",
+      "en": [
+        "satellite dish",
+        "dish antenna"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à capter la télévision ou internet par satellite.",
+      "lvis": "dish_antenna"
+    },
+    {
+      "id": "dishcloth",
+      "fr": "lavette",
+      "frArticle": "une lavette",
+      "en": [
+        "dishcloth",
+        "dish rag"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Chiffon qui sert à laver la vaisselle ou à nettoyer.",
+      "lvis": "dishrag"
+    },
+    {
+      "id": "dish_towel",
+      "fr": "torchon",
+      "frArticle": "un torchon",
+      "en": [
+        "dish towel",
+        "tea towel"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à essuyer la vaisselle.",
+      "lvis": "dishtowel"
+    },
+    {
+      "id": "dishwasher",
+      "fr": "lave-vaisselle",
+      "frArticle": "un lave-vaisselle",
+      "en": [
+        "dishwasher"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à laver la vaisselle automatiquement.",
+      "lvis": "dishwasher"
+    },
+    {
+      "id": "dish_soap",
+      "fr": "liquide vaisselle",
+      "frArticle": "du liquide vaisselle",
+      "en": [
+        "dish soap",
+        "dishwashing liquid"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Produit qui sert à laver la vaisselle.",
+      "lvis": "dishwasher_detergent"
+    },
+    {
+      "id": "dispenser",
+      "fr": "distributeur",
+      "frArticle": "un distributeur",
+      "en": [
+        "soap dispenser",
+        "dispenser"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Récipient qui délivre son contenu par petites doses, comme le savon.",
+      "lvis": "dispenser"
+    },
+    {
+      "id": "diving_board",
+      "fr": "plongeoir",
+      "frArticle": "un plongeoir",
+      "en": [
+        "diving board"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Planche élastique au bord d'une piscine d'où l'on plonge.",
+      "lvis": "diving_board"
+    },
+    {
+      "id": "paper_cup",
+      "fr": "gobelet en carton",
+      "frArticle": "un gobelet en carton",
+      "en": [
+        "paper cup",
+        "disposable cup"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Gobelet jetable qui sert à servir des boissons.",
+      "coco": "cup",
+      "lvis": "Dixie_cup"
+    },
+    {
+      "id": "dog",
+      "fr": "chien",
+      "frArticle": "un chien",
+      "en": [
+        "dog"
+      ],
+      "category": "Animaux",
+      "usage": "C'est un animal de compagnie : il a besoin de promenades et de soins.",
+      "coco": "dog",
+      "lvis": "dog"
+    },
+    {
+      "id": "dog_collar",
+      "fr": "collier pour chien",
+      "frArticle": "un collier pour chien",
+      "en": [
+        "dog collar"
+      ],
+      "category": "Divers",
+      "usage": "Sert à attacher une laisse ou une médaille au cou d'un chien.",
+      "lvis": "dog_collar"
+    },
+    {
+      "id": "doll",
+      "fr": "poupée",
+      "frArticle": "une poupée",
+      "en": [
+        "doll"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Jouet à figure humaine, qui sert à jouer et à inventer des histoires.",
+      "lvis": "doll"
+    },
+    {
+      "id": "dollar_bill",
+      "fr": "billet d'un dollar",
+      "frArticle": "un billet d'un dollar",
+      "en": [
+        "dollar bill",
+        "banknote"
+      ],
+      "category": "Divers",
+      "usage": "Billet de banque américain qui sert à payer.",
+      "lvis": "dollar"
+    },
+    {
+      "id": "dollhouse",
+      "fr": "maison de poupée",
+      "frArticle": "une maison de poupée",
+      "en": [
+        "dollhouse"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Petite maison miniature pour jouer avec des poupées.",
+      "lvis": "dollhouse"
+    },
+    {
+      "id": "dolphin",
+      "fr": "dauphin",
+      "frArticle": "un dauphin",
+      "en": [
+        "dolphin"
+      ],
+      "category": "Animaux",
+      "usage": "Mammifère marin intelligent qui vit en groupe.",
+      "lvis": "dolphin"
+    },
+    {
+      "id": "donkey",
+      "fr": "âne",
+      "frArticle": "un âne",
+      "en": [
+        "donkey"
+      ],
+      "category": "Animaux",
+      "usage": "Animal domestique robuste, utilisé pour porter des charges.",
+      "lvis": "domestic_ass"
+    },
+    {
+      "id": "doorknob",
+      "fr": "poignée de porte",
+      "frArticle": "une poignée de porte",
+      "en": [
+        "doorknob",
+        "door handle"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à ouvrir et à fermer une porte.",
+      "lvis": "doorknob"
+    },
+    {
+      "id": "doormat",
+      "fr": "paillasson",
+      "frArticle": "un paillasson",
+      "en": [
+        "doormat",
+        "welcome mat"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Tapis placé devant la porte pour s'essuyer les pieds.",
+      "lvis": "doormat"
+    },
+    {
+      "id": "donut",
+      "fr": "beignet",
+      "frArticle": "un beignet",
+      "en": [
+        "donut",
+        "doughnut"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Se mange en dessert ou au goûter.",
+      "coco": "donut",
+      "lvis": "doughnut"
+    },
+    {
+      "id": "dove",
+      "fr": "colombe",
+      "frArticle": "une colombe",
+      "en": [
+        "dove",
+        "white dove"
+      ],
+      "category": "Animaux",
+      "usage": "Oiseau proche du pigeon, souvent symbole de paix.",
+      "coco": "bird",
+      "lvis": "dove"
+    },
+    {
+      "id": "dragonfly",
+      "fr": "libellule",
+      "frArticle": "une libellule",
+      "en": [
+        "dragonfly"
+      ],
+      "category": "Animaux",
+      "usage": "Insecte aux longues ailes transparentes, qui vit près de l'eau.",
+      "lvis": "dragonfly"
+    },
+    {
+      "id": "drawer",
+      "fr": "tiroir",
+      "frArticle": "un tiroir",
+      "en": [
+        "drawer"
+      ],
+      "category": "Mobilier",
+      "usage": "Compartiment coulissant d'un meuble, qui sert à ranger.",
+      "lvis": "drawer"
+    },
+    {
+      "id": "boxer_shorts",
+      "fr": "caleçon",
+      "frArticle": "un caleçon",
+      "en": [
+        "boxer shorts",
+        "boxers"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sous-vêtement qui couvre le bas du corps.",
+      "lvis": "underdrawers"
+    },
+    {
+      "id": "dress",
+      "fr": "robe",
+      "frArticle": "une robe",
+      "en": [
+        "dress"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Vêtement d'une pièce qui couvre le buste et descend en jupe.",
+      "lvis": "dress"
+    },
+    {
+      "id": "top_hat",
+      "fr": "chapeau haut-de-forme",
+      "frArticle": "un chapeau haut-de-forme",
+      "en": [
+        "top hat"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Chapeau haut et cylindrique, porté pour une tenue de cérémonie.",
+      "lvis": "dress_hat"
+    },
+    {
+      "id": "suit",
+      "fr": "costume",
+      "frArticle": "un costume",
+      "en": [
+        "suit",
+        "dress suit",
+        "formal suit"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Ensemble veste et pantalon assortis, porté pour une tenue habillée.",
+      "lvis": "dress_suit"
+    },
+    {
+      "id": "dresser",
+      "fr": "commode",
+      "frArticle": "une commode",
+      "en": [
+        "dresser",
+        "chest of drawers"
+      ],
+      "category": "Mobilier",
+      "usage": "Meuble à tiroirs qui sert à ranger les vêtements.",
+      "lvis": "dresser"
+    },
+    {
+      "id": "drill",
+      "fr": "perceuse",
+      "frArticle": "une perceuse",
+      "en": [
+        "power drill",
+        "drill"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Sert à percer des trous dans le bois, le métal ou les murs.",
+      "lvis": "drill"
+    },
+    {
+      "id": "drone",
+      "fr": "drone",
+      "frArticle": "un drone",
+      "en": [
+        "drone",
+        "quadcopter"
+      ],
+      "category": "Électronique",
+      "usage": "Petit aéronef sans pilote, piloté à distance pour filmer ou se divertir.",
+      "lvis": "drone"
+    },
+    {
+      "id": "dropper",
+      "fr": "pipette",
+      "frArticle": "une pipette",
+      "en": [
+        "dropper",
+        "eye dropper",
+        "pipette"
+      ],
+      "category": "Santé",
+      "usage": "Sert à prélever et à verser un liquide goutte à goutte.",
+      "lvis": "dropper"
+    },
+    {
+      "id": "drum",
+      "fr": "tambour",
+      "frArticle": "un tambour",
+      "en": [
+        "drum"
+      ],
+      "category": "Musique",
+      "usage": "Instrument de percussion qu'on frappe pour marquer le rythme.",
+      "lvis": "drum_(musical_instrument)"
+    },
+    {
+      "id": "drumstick",
+      "fr": "baguette de batterie",
+      "frArticle": "une baguette de batterie",
+      "en": [
+        "drum stick",
+        "drumsticks"
+      ],
+      "category": "Musique",
+      "usage": "Sert à frapper un tambour ou une batterie.",
+      "lvis": "drumstick"
+    },
+    {
+      "id": "duck",
+      "fr": "canard",
+      "frArticle": "un canard",
+      "en": [
+        "duck"
+      ],
+      "category": "Animaux",
+      "usage": "Oiseau aquatique à bec large, qui nage grâce à ses pattes palmées.",
+      "coco": "bird",
+      "lvis": "duck"
+    },
+    {
+      "id": "duckling",
+      "fr": "caneton",
+      "frArticle": "un caneton",
+      "en": [
+        "duckling"
+      ],
+      "category": "Animaux",
+      "usage": "Petit du canard, couvert de duvet.",
+      "coco": "bird",
+      "lvis": "duckling"
+    },
+    {
+      "id": "duct_tape",
+      "fr": "ruban adhésif toilé",
+      "frArticle": "du ruban adhésif toilé",
+      "en": [
+        "duct tape"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Ruban adhésif très résistant pour réparer ou fixer.",
+      "lvis": "duct_tape"
+    },
+    {
+      "id": "duffel_bag",
+      "fr": "sac de sport",
+      "frArticle": "un sac de sport",
+      "en": [
+        "duffel bag",
+        "gym bag"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Grand sac souple et cylindrique pour transporter des affaires.",
+      "lvis": "duffel_bag"
+    },
+    {
+      "id": "dumbbell",
+      "fr": "haltère",
+      "frArticle": "un haltère",
+      "en": [
+        "dumbbell"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Petit poids à poignée utilisé pour la musculation.",
+      "lvis": "dumbbell"
+    },
+    {
+      "id": "dumpster",
+      "fr": "benne à ordures",
+      "frArticle": "une benne à ordures",
+      "en": [
+        "dumpster",
+        "skip bin"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Grand conteneur qui recueille et transporte les déchets.",
+      "lvis": "dumpster"
+    },
+    {
+      "id": "dustpan",
+      "fr": "pelle à poussière",
+      "frArticle": "une pelle à poussière",
+      "en": [
+        "dustpan"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à ramasser la poussière balayée.",
+      "lvis": "dustpan"
+    },
+    {
+      "id": "eagle",
+      "fr": "aigle",
+      "frArticle": "un aigle",
+      "en": [
+        "eagle"
+      ],
+      "category": "Animaux",
+      "usage": "Grand oiseau de proie au vol puissant.",
+      "coco": "bird",
+      "lvis": "eagle"
+    },
+    {
+      "id": "earphones",
+      "fr": "écouteurs",
+      "frArticle": "des écouteurs",
+      "en": [
+        "earphones",
+        "earbuds",
+        "in-ear headphones"
+      ],
+      "category": "Électronique",
+      "usage": "Servent à écouter de la musique ou des appels sans déranger les autres.",
+      "lvis": "earphone"
+    },
+    {
+      "id": "earplugs",
+      "fr": "bouchons d'oreilles",
+      "frArticle": "des bouchons d'oreilles",
+      "en": [
+        "earplugs"
+      ],
+      "category": "Santé",
+      "usage": "Servent à atténuer le bruit pour dormir ou se concentrer.",
+      "lvis": "earplug"
+    },
+    {
+      "id": "earring",
+      "fr": "boucle d'oreille",
+      "frArticle": "une boucle d'oreille",
+      "en": [
+        "earring",
+        "earrings"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Bijou porté à l'oreille pour décorer.",
+      "lvis": "earring"
+    },
+    {
+      "id": "easel",
+      "fr": "chevalet",
+      "frArticle": "un chevalet",
+      "en": [
+        "easel"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Support qui tient une toile ou un tableau pour peindre ou exposer.",
+      "lvis": "easel"
+    },
+    {
+      "id": "eclair",
+      "fr": "éclair",
+      "frArticle": "un éclair",
+      "en": [
+        "eclair",
+        "chocolate eclair"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Pâtisserie allongée fourrée de crème, glacée au chocolat ou au café.",
+      "lvis": "eclair"
+    },
+    {
+      "id": "eel",
+      "fr": "anguille",
+      "frArticle": "une anguille",
+      "en": [
+        "eel"
+      ],
+      "category": "Animaux",
+      "usage": "Poisson très allongé, semblable à un serpent.",
+      "lvis": "eel"
+    },
+    {
+      "id": "egg",
+      "fr": "œuf",
+      "frArticle": "un œuf",
+      "en": [
+        "egg",
+        "eggs"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Aliment courant, mangé cuit : à la coque, au plat ou en omelette.",
+      "lvis": "egg"
+    },
+    {
+      "id": "egg_roll",
+      "fr": "nem",
+      "frArticle": "un nem",
+      "en": [
+        "egg roll",
+        "spring roll"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petit rouleau frit garni de légumes et de viande, d'origine asiatique.",
+      "lvis": "egg_roll"
+    },
+    {
+      "id": "egg_yolk",
+      "fr": "jaune d'œuf",
+      "frArticle": "un jaune d'œuf",
+      "en": [
+        "egg yolk"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Partie jaune de l'œuf, utilisée en cuisine et en pâtisserie.",
+      "lvis": "egg_yolk"
+    },
+    {
+      "id": "whisk",
+      "fr": "fouet",
+      "frArticle": "un fouet",
+      "en": [
+        "whisk",
+        "egg beater"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à battre les œufs ou à fouetter la crème.",
+      "lvis": "eggbeater"
+    },
+    {
+      "id": "eggplant",
+      "fr": "aubergine",
+      "frArticle": "une aubergine",
+      "en": [
+        "eggplant",
+        "aubergine"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Légume à peau violette et brillante, mangé cuit.",
+      "lvis": "eggplant"
+    },
+    {
+      "id": "refrigerator",
+      "fr": "réfrigérateur",
+      "frArticle": "un réfrigérateur",
+      "en": [
+        "refrigerator",
+        "fridge"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à conserver les aliments et les boissons au frais.",
+      "coco": "refrigerator",
+      "lvis": "refrigerator"
+    },
+    {
+      "id": "elephant",
+      "fr": "éléphant",
+      "frArticle": "un éléphant",
+      "en": [
+        "elephant"
+      ],
+      "category": "Animaux",
+      "usage": "C'est un animal sauvage, protégé dans de nombreux pays : on l'observe à distance.",
+      "coco": "elephant",
+      "lvis": "elephant"
+    },
+    {
+      "id": "moose",
+      "fr": "élan",
+      "frArticle": "un élan",
+      "en": [
+        "moose",
+        "elk"
+      ],
+      "category": "Animaux",
+      "usage": "Grand cervidé des régions froides ; le mâle porte de larges bois plats.",
+      "lvis": "elk"
+    },
+    {
+      "id": "envelope",
+      "fr": "enveloppe",
+      "frArticle": "une enveloppe",
+      "en": [
+        "envelope"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à envoyer une lettre ou un document par la poste.",
+      "lvis": "envelope"
+    },
+    {
+      "id": "eraser",
+      "fr": "gomme",
+      "frArticle": "une gomme",
+      "en": [
+        "eraser"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sert à effacer les traces de crayon.",
+      "lvis": "eraser"
+    },
+    {
+      "id": "escargot",
+      "fr": "escargots",
+      "frArticle": "des escargots",
+      "en": [
+        "escargot",
+        "cooked snails"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Escargots cuisinés, souvent servis avec un beurre à l'ail et au persil.",
+      "lvis": "escargot"
+    },
+    {
+      "id": "eyepatch",
+      "fr": "cache-œil",
+      "frArticle": "un cache-œil",
+      "en": [
+        "eye patch"
+      ],
+      "category": "Santé",
+      "usage": "Couvre un œil blessé ou fragile pour le protéger.",
+      "lvis": "eyepatch"
+    },
+    {
+      "id": "falcon",
+      "fr": "faucon",
+      "frArticle": "un faucon",
+      "en": [
+        "falcon"
+      ],
+      "category": "Animaux",
+      "usage": "Oiseau de proie aux ailes pointues, très rapide en vol.",
+      "coco": "bird",
+      "lvis": "falcon"
+    },
+    {
+      "id": "fan",
+      "fr": "ventilateur",
+      "frArticle": "un ventilateur",
+      "en": [
+        "electric fan",
+        "fan"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à créer un courant d'air pour rafraîchir.",
+      "lvis": "fan"
+    },
+    {
+      "id": "faucet",
+      "fr": "robinet",
+      "frArticle": "un robinet",
+      "en": [
+        "faucet",
+        "tap"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Sert à ouvrir, fermer et régler l'arrivée d'eau.",
+      "lvis": "faucet"
+    },
+    {
+      "id": "fedora",
+      "fr": "chapeau feutre",
+      "frArticle": "un chapeau feutre",
+      "en": [
+        "fedora"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Chapeau en feutre à bord souple et à calotte pincée.",
+      "lvis": "fedora"
+    },
+    {
+      "id": "ferret",
+      "fr": "furet",
+      "frArticle": "un furet",
+      "en": [
+        "ferret"
+      ],
+      "category": "Animaux",
+      "usage": "Petit mammifère au corps allongé, parfois animal de compagnie.",
+      "lvis": "ferret"
+    },
+    {
+      "id": "ferris_wheel",
+      "fr": "grande roue",
+      "frArticle": "une grande roue",
+      "en": [
+        "Ferris wheel"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Attraction de fête foraine : roue géante à nacelles qui tourne lentement.",
+      "lvis": "Ferris_wheel"
+    },
+    {
+      "id": "ferry",
+      "fr": "ferry",
+      "frArticle": "un ferry",
+      "en": [
+        "ferry",
+        "ferryboat"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Bateau qui transporte régulièrement passagers et véhicules d'une rive à l'autre.",
+      "coco": "boat",
+      "lvis": "ferry"
+    },
+    {
+      "id": "fig_fruit",
+      "fr": "figue",
+      "frArticle": "une figue",
+      "en": [
+        "fig fruit",
+        "figs"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Fruit sucré à petits grains, mangé frais ou sec.",
+      "lvis": "fig_(fruit)"
+    },
+    {
+      "id": "fighter_jet",
+      "fr": "avion de chasse",
+      "frArticle": "un avion de chasse",
+      "en": [
+        "fighter jet"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Avion militaire rapide, conçu pour le combat aérien.",
+      "coco": "airplane",
+      "lvis": "fighter_jet"
+    },
+    {
+      "id": "figurine",
+      "fr": "figurine",
+      "frArticle": "une figurine",
+      "en": [
+        "figurine",
+        "statuette"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Petite statuette décorative ou de collection.",
+      "lvis": "figurine"
+    },
+    {
+      "id": "filing_cabinet",
+      "fr": "classeur à tiroirs",
+      "frArticle": "un classeur à tiroirs",
+      "en": [
+        "filing cabinet"
+      ],
+      "category": "Mobilier",
+      "usage": "Meuble à tiroirs qui sert à ranger des dossiers.",
+      "lvis": "file_cabinet"
+    },
+    {
+      "id": "file_tool",
+      "fr": "lime",
+      "frArticle": "une lime",
+      "en": [
+        "metal file",
+        "rasp"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Outil à surface rugueuse qui sert à poncer le bois ou le métal.",
+      "lvis": "file_(tool)"
+    },
+    {
+      "id": "smoke_detector",
+      "fr": "détecteur de fumée",
+      "frArticle": "un détecteur de fumée",
+      "en": [
+        "smoke detector",
+        "fire alarm"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Émet une alarme sonore lorsqu'il détecte de la fumée.",
+      "lvis": "fire_alarm"
+    },
+    {
+      "id": "fire_truck",
+      "fr": "camion de pompiers",
+      "frArticle": "un camion de pompiers",
+      "en": [
+        "fire truck",
+        "fire engine"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Véhicule qui transporte les pompiers et leur matériel sur un incendie.",
+      "coco": "truck",
+      "lvis": "fire_engine"
+    },
+    {
+      "id": "fire_extinguisher",
+      "fr": "extincteur",
+      "frArticle": "un extincteur",
+      "en": [
+        "fire extinguisher"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Appareil qui projette un produit pour éteindre un début d'incendie.",
+      "lvis": "fire_extinguisher"
+    },
+    {
+      "id": "fire_hose",
+      "fr": "lance à incendie",
+      "frArticle": "une lance à incendie",
+      "en": [
+        "fire hose"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Tuyau qui amène l'eau d'une bouche d'incendie jusqu'au feu.",
+      "lvis": "fire_hose"
+    },
+    {
+      "id": "fireplace",
+      "fr": "cheminée",
+      "frArticle": "une cheminée",
+      "en": [
+        "fireplace"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Foyer ouvert dans un mur où l'on fait du feu pour chauffer la pièce.",
+      "lvis": "fireplace"
+    },
+    {
+      "id": "fire_hydrant",
+      "fr": "bouche d'incendie",
+      "frArticle": "une bouche d'incendie",
+      "en": [
+        "fire hydrant",
+        "hydrant"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Sert aux pompiers à se brancher sur l'eau pour éteindre un incendie.",
+      "coco": "fire hydrant",
+      "lvis": "fireplug"
+    },
+    {
+      "id": "first_aid_kit",
+      "fr": "trousse de secours",
+      "frArticle": "une trousse de secours",
+      "en": [
+        "first aid kit"
+      ],
+      "category": "Santé",
+      "usage": "Contient des pansements et des produits pour donner les premiers soins.",
+      "lvis": "first-aid_kit"
+    },
+    {
+      "id": "fish",
+      "fr": "poisson",
+      "frArticle": "un poisson",
+      "en": [
+        "fish"
+      ],
+      "category": "Animaux",
+      "usage": "Animal aquatique à nageoires et à écailles, qui respire par des branchies.",
+      "lvis": "fish"
+    },
+    {
+      "id": "fish_food",
+      "fr": "poisson cuisiné",
+      "frArticle": "du poisson cuisiné",
+      "en": [
+        "cooked fish",
+        "fish fillet"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Chair de poisson grillée, cuite au four ou en sauce.",
+      "lvis": "fish_(food)"
+    },
+    {
+      "id": "fishbowl",
+      "fr": "bocal à poissons",
+      "frArticle": "un bocal à poissons",
+      "en": [
+        "fishbowl",
+        "goldfish bowl"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Récipient transparent où l'on garde de petits poissons.",
+      "lvis": "fishbowl"
+    },
+    {
+      "id": "fishing_rod",
+      "fr": "canne à pêche",
+      "frArticle": "une canne à pêche",
+      "en": [
+        "fishing rod",
+        "fishing pole"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à lancer la ligne et à attraper des poissons.",
+      "lvis": "fishing_rod"
+    },
+    {
+      "id": "flag",
+      "fr": "drapeau",
+      "frArticle": "un drapeau",
+      "en": [
+        "flag"
+      ],
+      "category": "Divers",
+      "usage": "Pièce de tissu aux couleurs d'un pays ou d'un groupe, hissée pour le représenter.",
+      "lvis": "flag"
+    },
+    {
+      "id": "flagpole",
+      "fr": "mât de drapeau",
+      "frArticle": "un mât de drapeau",
+      "en": [
+        "flagpole"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Long poteau au sommet duquel on hisse un drapeau.",
+      "lvis": "flagpole"
+    },
+    {
+      "id": "flamingo",
+      "fr": "flamant rose",
+      "frArticle": "un flamant rose",
+      "en": [
+        "flamingo"
+      ],
+      "category": "Animaux",
+      "usage": "Grand oiseau rose à long cou et à bec courbé, qui vit dans les lagunes.",
+      "coco": "bird",
+      "lvis": "flamingo"
+    },
+    {
+      "id": "camera_flash",
+      "fr": "flash",
+      "frArticle": "un flash",
+      "en": [
+        "camera flash",
+        "flash unit"
+      ],
+      "category": "Électronique",
+      "usage": "Lampe qui éclaire brièvement la scène au moment de la photo.",
+      "lvis": "flash"
+    },
+    {
+      "id": "flashlight",
+      "fr": "lampe torche",
+      "frArticle": "une lampe torche",
+      "en": [
+        "flashlight",
+        "torch"
+      ],
+      "category": "Électronique",
+      "usage": "Lampe portative à piles qui sert à éclairer dans le noir.",
+      "lvis": "flashlight"
+    },
+    {
+      "id": "fleece_jacket",
+      "fr": "polaire",
+      "frArticle": "une polaire",
+      "en": [
+        "fleece jacket",
+        "fleece"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Vêtement chaud et doux en tissu polaire.",
+      "lvis": "fleece"
+    },
+    {
+      "id": "flip_flops",
+      "fr": "tongs",
+      "frArticle": "des tongs",
+      "en": [
+        "flip-flops",
+        "flip flop sandals"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sandales légères tenues par une lanière entre les orteils.",
+      "lvis": "flip-flop_(sandal)"
+    },
+    {
+      "id": "swim_fins",
+      "fr": "palmes",
+      "frArticle": "des palmes",
+      "en": [
+        "swim fins",
+        "flippers"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Se chaussent pour nager plus vite et plus facilement.",
+      "lvis": "flipper_(footwear)"
+    },
+    {
+      "id": "flower_arrangement",
+      "fr": "composition florale",
+      "frArticle": "une composition florale",
+      "en": [
+        "flower arrangement",
+        "floral arrangement"
+      ],
+      "category": "Plantes et nature",
+      "usage": "Fleurs disposées de façon décorative, dans un vase ou une corbeille.",
+      "lvis": "flower_arrangement"
+    },
+    {
+      "id": "champagne_flute",
+      "fr": "flûte à champagne",
+      "frArticle": "une flûte à champagne",
+      "en": [
+        "champagne flute",
+        "flute glass"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Verre haut et étroit, utilisé pour servir le champagne.",
+      "coco": "wine glass",
+      "lvis": "flute_glass"
+    },
+    {
+      "id": "foal",
+      "fr": "poulain",
+      "frArticle": "un poulain",
+      "en": [
+        "foal"
+      ],
+      "category": "Animaux",
+      "usage": "C'est le petit du cheval, un jeune animal.",
+      "coco": "horse",
+      "lvis": "foal"
+    },
+    {
+      "id": "folding_chair",
+      "fr": "chaise pliante",
+      "frArticle": "une chaise pliante",
+      "en": [
+        "folding chair"
+      ],
+      "category": "Mobilier",
+      "usage": "Chaise qui se replie à plat pour être rangée.",
+      "coco": "chair",
+      "lvis": "folding_chair"
+    },
+    {
+      "id": "food_processor",
+      "fr": "robot de cuisine",
+      "frArticle": "un robot de cuisine",
+      "en": [
+        "food processor"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Appareil qui hache, mixe, râpe ou tranche les aliments.",
+      "lvis": "food_processor"
+    },
+    {
+      "id": "american_football",
+      "fr": "ballon de football américain",
+      "frArticle": "un ballon de football américain",
+      "en": [
+        "american football",
+        "rugby ball"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Ballon ovale utilisé pour jouer au football américain.",
+      "coco": "sports ball",
+      "lvis": "football_(American)"
+    },
+    {
+      "id": "football_helmet",
+      "fr": "casque de football américain",
+      "frArticle": "un casque de football américain",
+      "en": [
+        "american football helmet"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Casque rembourré à grille qui protège la tête des joueurs.",
+      "lvis": "football_helmet"
+    },
+    {
+      "id": "footstool",
+      "fr": "repose-pieds",
+      "frArticle": "un repose-pieds",
+      "en": [
+        "footstool",
+        "footrest"
+      ],
+      "category": "Mobilier",
+      "usage": "Petit siège bas sur lequel on pose les pieds.",
+      "lvis": "footstool"
+    },
+    {
+      "id": "fork",
+      "fr": "fourchette",
+      "frArticle": "une fourchette",
+      "en": [
+        "fork"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à piquer les aliments et à les porter à la bouche.",
+      "coco": "fork",
+      "lvis": "fork"
+    },
+    {
+      "id": "forklift",
+      "fr": "chariot élévateur",
+      "frArticle": "un chariot élévateur",
+      "en": [
+        "forklift"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Engin à fourches qui soulève et déplace des charges lourdes.",
+      "lvis": "forklift"
+    },
+    {
+      "id": "freight_car",
+      "fr": "wagon de marchandises",
+      "frArticle": "un wagon de marchandises",
+      "en": [
+        "freight car",
+        "boxcar"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Wagon de train qui transporte des marchandises.",
+      "coco": "train",
+      "lvis": "freight_car"
+    },
+    {
+      "id": "french_toast",
+      "fr": "pain perdu",
+      "frArticle": "du pain perdu",
+      "en": [
+        "French toast"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Tranche de pain trempée dans l'œuf et le lait, puis dorée à la poêle.",
+      "lvis": "French_toast"
+    },
+    {
+      "id": "air_freshener",
+      "fr": "désodorisant",
+      "frArticle": "un désodorisant",
+      "en": [
+        "air freshener"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à parfumer l'air et à masquer les mauvaises odeurs.",
+      "lvis": "freshener"
+    },
+    {
+      "id": "frisbee",
+      "fr": "frisbee",
+      "frArticle": "un frisbee",
+      "en": [
+        "frisbee",
+        "flying disc"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à jouer en le lançant et en le rattrapant, à deux ou plus.",
+      "coco": "frisbee",
+      "lvis": "frisbee"
+    },
+    {
+      "id": "frog",
+      "fr": "grenouille",
+      "frArticle": "une grenouille",
+      "en": [
+        "frog",
+        "toad"
+      ],
+      "category": "Animaux",
+      "usage": "Petit amphibien sans queue, qui saute grâce à ses longues pattes.",
+      "lvis": "frog"
+    },
+    {
+      "id": "fruit_juice",
+      "fr": "jus de fruits",
+      "frArticle": "du jus de fruits",
+      "en": [
+        "fruit juice",
+        "glass of juice"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Boisson obtenue en pressant des fruits.",
+      "lvis": "fruit_juice"
+    },
+    {
+      "id": "frying_pan",
+      "fr": "poêle",
+      "frArticle": "une poêle",
+      "en": [
+        "frying pan",
+        "skillet"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à faire frire, saisir ou griller des aliments.",
+      "lvis": "frying_pan"
+    },
+    {
+      "id": "fudge",
+      "fr": "caramel mou",
+      "frArticle": "un caramel mou",
+      "en": [
+        "fudge"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Confiserie tendre et crémeuse à base de sucre, de beurre et de lait.",
+      "lvis": "fudge"
+    },
+    {
+      "id": "funnel",
+      "fr": "entonnoir",
+      "frArticle": "un entonnoir",
+      "en": [
+        "funnel"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à verser un liquide dans un récipient à ouverture étroite.",
+      "lvis": "funnel"
+    },
+    {
+      "id": "futon",
+      "fr": "futon",
+      "frArticle": "un futon",
+      "en": [
+        "futon"
+      ],
+      "category": "Mobilier",
+      "usage": "Matelas épais posé au sol ou sur un cadre, pour dormir.",
+      "coco": "bed",
+      "lvis": "futon"
+    },
+    {
+      "id": "garbage",
+      "fr": "déchets",
+      "frArticle": "des déchets",
+      "en": [
+        "garbage",
+        "trash pile",
+        "rubbish"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Restes et objets jetés, à trier et à déposer dans la bonne poubelle.",
+      "lvis": "garbage"
+    },
+    {
+      "id": "garbage_truck",
+      "fr": "camion-poubelle",
+      "frArticle": "un camion-poubelle",
+      "en": [
+        "garbage truck"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Camion qui collecte les ordures ménagères.",
+      "coco": "truck",
+      "lvis": "garbage_truck"
+    },
+    {
+      "id": "garden_hose",
+      "fr": "tuyau d'arrosage",
+      "frArticle": "un tuyau d'arrosage",
+      "en": [
+        "garden hose"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Sert à arroser le jardin ou à nettoyer à grande eau.",
+      "lvis": "garden_hose"
+    },
+    {
+      "id": "mouthwash",
+      "fr": "bain de bouche",
+      "frArticle": "un bain de bouche",
+      "en": [
+        "mouthwash"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Liquide qui sert à rincer la bouche et à rafraîchir l'haleine.",
+      "lvis": "gargle"
+    },
+    {
+      "id": "gargoyle",
+      "fr": "gargouille",
+      "frArticle": "une gargouille",
+      "en": [
+        "gargoyle"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Sculpture fantastique d'un édifice, qui sert souvent à évacuer l'eau de pluie.",
+      "lvis": "gargoyle"
+    },
+    {
+      "id": "garlic",
+      "fr": "ail",
+      "frArticle": "de l'ail",
+      "en": [
+        "garlic",
+        "garlic bulb"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Bulbe parfumé utilisé pour assaisonner les plats.",
+      "lvis": "garlic"
+    },
+    {
+      "id": "gas_mask",
+      "fr": "masque à gaz",
+      "frArticle": "un masque à gaz",
+      "en": [
+        "gas mask",
+        "respirator"
+      ],
+      "category": "Santé",
+      "usage": "Masque muni d'un filtre, conçu pour se protéger des gaz et des fumées.",
+      "lvis": "gasmask"
+    },
+    {
+      "id": "gazelle",
+      "fr": "gazelle",
+      "frArticle": "une gazelle",
+      "en": [
+        "gazelle",
+        "antelope"
+      ],
+      "category": "Animaux",
+      "usage": "Antilope rapide et gracieuse d'Afrique et d'Asie.",
+      "lvis": "gazelle"
+    },
+    {
+      "id": "gelatin_dessert",
+      "fr": "gelée",
+      "frArticle": "de la gelée",
+      "en": [
+        "jelly dessert",
+        "gelatin",
+        "jello"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Dessert tremblotant à base de gélatine, souvent aux fruits.",
+      "lvis": "gelatin"
+    },
+    {
+      "id": "gemstone",
+      "fr": "pierre précieuse",
+      "frArticle": "une pierre précieuse",
+      "en": [
+        "gemstone",
+        "precious stone",
+        "jewel"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Pierre taillée et polie utilisée en bijouterie.",
+      "lvis": "gemstone"
+    },
+    {
+      "id": "generator",
+      "fr": "groupe électrogène",
+      "frArticle": "un groupe électrogène",
+      "en": [
+        "power generator",
+        "generator"
+      ],
+      "category": "Électronique",
+      "usage": "Machine qui produit de l'électricité à partir d'un moteur.",
+      "lvis": "generator"
+    },
+    {
+      "id": "giant_panda",
+      "fr": "panda géant",
+      "frArticle": "un panda géant",
+      "en": [
+        "giant panda",
+        "panda"
+      ],
+      "category": "Animaux",
+      "usage": "Grand mammifère noir et blanc de Chine, qui se nourrit de bambou.",
+      "coco": "bear",
+      "lvis": "giant_panda"
+    },
+    {
+      "id": "gift_wrap",
+      "fr": "papier cadeau",
+      "frArticle": "du papier cadeau",
+      "en": [
+        "gift wrap",
+        "wrapping paper",
+        "wrapped gift"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Papier décoré qui sert à emballer les cadeaux.",
+      "lvis": "gift_wrap"
+    },
+    {
+      "id": "ginger",
+      "fr": "gingembre",
+      "frArticle": "du gingembre",
+      "en": [
+        "ginger root",
+        "ginger"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Racine épicée utilisée fraîche pour parfumer les plats.",
+      "lvis": "ginger"
+    },
+    {
+      "id": "giraffe",
+      "fr": "girafe",
+      "frArticle": "une girafe",
+      "en": [
+        "giraffe"
+      ],
+      "category": "Animaux",
+      "usage": "C'est un animal sauvage, qu'on observe dans la savane ou dans un parc animalier.",
+      "coco": "giraffe",
+      "lvis": "giraffe"
+    },
+    {
+      "id": "sash",
+      "fr": "ceinture en tissu",
+      "frArticle": "une ceinture en tissu",
+      "en": [
+        "sash",
+        "waist sash"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Bande de tissu nouée autour de la taille.",
+      "lvis": "cincture"
+    },
+    {
+      "id": "drinking_glass",
+      "fr": "verre",
+      "frArticle": "un verre",
+      "en": [
+        "drinking glass",
+        "glass of water",
+        "tumbler"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à boire de l'eau ou d'autres boissons.",
+      "coco": "cup",
+      "lvis": "glass_(drink_container)"
+    },
+    {
+      "id": "globe",
+      "fr": "globe terrestre",
+      "frArticle": "un globe terrestre",
+      "en": [
+        "globe",
+        "world globe"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Sphère qui représente la Terre, pour apprendre la géographie.",
+      "lvis": "globe"
+    },
+    {
+      "id": "glove",
+      "fr": "gant",
+      "frArticle": "un gant",
+      "en": [
+        "glove",
+        "gloves"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à protéger les mains du froid ou pendant un travail.",
+      "lvis": "glove"
+    },
+    {
+      "id": "goat",
+      "fr": "chèvre",
+      "frArticle": "une chèvre",
+      "en": [
+        "goat"
+      ],
+      "category": "Animaux",
+      "usage": "Animal d'élevage agile, élevé pour son lait, sa viande ou sa laine.",
+      "lvis": "goat"
+    },
+    {
+      "id": "goggles",
+      "fr": "lunettes de protection",
+      "frArticle": "des lunettes de protection",
+      "en": [
+        "goggles",
+        "safety goggles",
+        "ski goggles"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Lunettes étanches qui protègent les yeux : ski, natation ou bricolage.",
+      "lvis": "goggles"
+    },
+    {
+      "id": "goldfish",
+      "fr": "poisson rouge",
+      "frArticle": "un poisson rouge",
+      "en": [
+        "goldfish"
+      ],
+      "category": "Animaux",
+      "usage": "Petit poisson orange gardé en aquarium ou en bassin.",
+      "lvis": "goldfish"
+    },
+    {
+      "id": "golf_club",
+      "fr": "club de golf",
+      "frArticle": "un club de golf",
+      "en": [
+        "golf club"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à frapper la balle au golf.",
+      "lvis": "golf_club"
+    },
+    {
+      "id": "golf_cart",
+      "fr": "voiturette de golf",
+      "frArticle": "une voiturette de golf",
+      "en": [
+        "golf cart"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Petit véhicule électrique qui transporte les golfeurs sur le parcours.",
+      "lvis": "golfcart"
+    },
+    {
+      "id": "gondola",
+      "fr": "gondole",
+      "frArticle": "une gondole",
+      "en": [
+        "gondola boat",
+        "Venice gondola"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Barque longue et plate des canaux de Venise, menée à la rame.",
+      "coco": "boat",
+      "lvis": "gondola_(boat)"
+    },
+    {
+      "id": "goose",
+      "fr": "oie",
+      "frArticle": "une oie",
+      "en": [
+        "goose"
+      ],
+      "category": "Animaux",
+      "usage": "Grand oiseau aquatique à long cou, sauvage ou d'élevage.",
+      "coco": "bird",
+      "lvis": "goose"
+    },
+    {
+      "id": "gorilla",
+      "fr": "gorille",
+      "frArticle": "un gorille",
+      "en": [
+        "gorilla"
+      ],
+      "category": "Animaux",
+      "usage": "Le plus grand des singes, qui vit dans les forêts d'Afrique.",
+      "lvis": "gorilla"
+    },
+    {
+      "id": "gourd",
+      "fr": "courge décorative",
+      "frArticle": "une courge décorative",
+      "en": [
+        "gourd",
+        "decorative gourd"
+      ],
+      "category": "Plantes et nature",
+      "usage": "Fruit à écorce dure, souvent séché pour décorer ou faire des récipients.",
+      "lvis": "gourd"
+    },
+    {
+      "id": "grapes",
+      "fr": "raisin",
+      "frArticle": "du raisin",
+      "en": [
+        "grapes",
+        "bunch of grapes"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petits fruits juteux verts ou violets, en grappe, mangés frais.",
+      "lvis": "grape"
+    },
+    {
+      "id": "grater",
+      "fr": "râpe",
+      "frArticle": "une râpe",
+      "en": [
+        "grater",
+        "cheese grater"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à râper le fromage ou les légumes.",
+      "lvis": "grater"
+    },
+    {
+      "id": "gravestone",
+      "fr": "pierre tombale",
+      "frArticle": "une pierre tombale",
+      "en": [
+        "gravestone",
+        "headstone",
+        "tombstone"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Pierre placée sur une tombe, portant souvent un nom et des dates.",
+      "lvis": "gravestone"
+    },
+    {
+      "id": "gravy_boat",
+      "fr": "saucière",
+      "frArticle": "une saucière",
+      "en": [
+        "gravy boat"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Récipient à bec qui sert à servir la sauce à table.",
+      "lvis": "gravy_boat"
+    },
+    {
+      "id": "green_beans",
+      "fr": "haricots verts",
+      "frArticle": "des haricots verts",
+      "en": [
+        "green beans"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Gousses vertes et fines, mangées cuites.",
+      "lvis": "green_bean"
+    },
+    {
+      "id": "green_onion",
+      "fr": "oignon vert",
+      "frArticle": "un oignon vert",
+      "en": [
+        "green onion",
+        "scallion",
+        "spring onion"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Jeune oignon à longues tiges vertes, mangé cru ou cuit.",
+      "lvis": "green_onion"
+    },
+    {
+      "id": "griddle",
+      "fr": "plancha",
+      "frArticle": "une plancha",
+      "en": [
+        "griddle"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Plaque de cuisson plate et chaude pour griller les aliments.",
+      "lvis": "griddle"
+    },
+    {
+      "id": "grille",
+      "fr": "grille",
+      "frArticle": "une grille",
+      "en": [
+        "metal grille",
+        "grille",
+        "radiator grille"
+      ],
+      "category": "Divers",
+      "usage": "Assemblage de barreaux métalliques qui sépare, protège ou laisse passer l'air.",
+      "lvis": "grill"
+    },
+    {
+      "id": "grizzly_bear",
+      "fr": "grizzly",
+      "frArticle": "un grizzly",
+      "en": [
+        "grizzly bear"
+      ],
+      "category": "Animaux",
+      "usage": "Grand ours brun d'Amérique du Nord.",
+      "coco": "bear",
+      "lvis": "grizzly"
+    },
+    {
+      "id": "grocery_bag",
+      "fr": "sac de courses",
+      "frArticle": "un sac de courses",
+      "en": [
+        "grocery bag",
+        "paper grocery bag"
+      ],
+      "category": "Divers",
+      "usage": "Sac qui sert à transporter les courses.",
+      "lvis": "grocery_bag"
+    },
+    {
+      "id": "guitar",
+      "fr": "guitare",
+      "frArticle": "une guitare",
+      "en": [
+        "guitar"
+      ],
+      "category": "Musique",
+      "usage": "Instrument à cordes qu'on joue en grattant ou en pinçant les cordes.",
+      "lvis": "guitar"
+    },
+    {
+      "id": "seagull",
+      "fr": "mouette",
+      "frArticle": "une mouette",
+      "en": [
+        "seagull",
+        "gull"
+      ],
+      "category": "Animaux",
+      "usage": "Oiseau de mer blanc et gris, courant sur les côtes.",
+      "coco": "bird",
+      "lvis": "gull"
+    },
+    {
+      "id": "gun",
+      "fr": "arme à feu",
+      "frArticle": "une arme à feu",
+      "en": [
+        "gun",
+        "firearm"
+      ],
+      "category": "Divers",
+      "usage": "Arme qui tire des projectiles ; sa détention est strictement réglementée.",
+      "lvis": "gun"
+    },
+    {
+      "id": "hairbrush",
+      "fr": "brosse à cheveux",
+      "frArticle": "une brosse à cheveux",
+      "en": [
+        "hairbrush"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Sert à démêler et à coiffer les cheveux.",
+      "lvis": "hairbrush"
+    },
+    {
+      "id": "hairnet",
+      "fr": "filet à cheveux",
+      "frArticle": "un filet à cheveux",
+      "en": [
+        "hairnet"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Petit filet qui maintient les cheveux, par exemple en cuisine.",
+      "lvis": "hairnet"
+    },
+    {
+      "id": "hairpin",
+      "fr": "épingle à chignon",
+      "frArticle": "une épingle à chignon",
+      "en": [
+        "hairpin"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Épingle à deux branches qui maintient un chignon.",
+      "lvis": "hairpin"
+    },
+    {
+      "id": "halter_top",
+      "fr": "dos-nu",
+      "frArticle": "un dos-nu",
+      "en": [
+        "halter top"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Haut attaché derrière le cou, qui laisse le dos et les bras découverts.",
+      "lvis": "halter_top"
+    },
+    {
+      "id": "ham",
+      "fr": "jambon",
+      "frArticle": "du jambon",
+      "en": [
+        "ham"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Viande de porc salée, cuite ou fumée, souvent servie en tranches.",
+      "lvis": "ham"
+    },
+    {
+      "id": "hamburger",
+      "fr": "hamburger",
+      "frArticle": "un hamburger",
+      "en": [
+        "hamburger",
+        "burger"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Steak haché servi dans un petit pain rond, souvent garni.",
+      "coco": "sandwich",
+      "lvis": "hamburger"
+    },
+    {
+      "id": "hammer",
+      "fr": "marteau",
+      "frArticle": "un marteau",
+      "en": [
+        "hammer"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Sert à enfoncer des clous ou à frapper.",
+      "lvis": "hammer"
+    },
+    {
+      "id": "hammock",
+      "fr": "hamac",
+      "frArticle": "un hamac",
+      "en": [
+        "hammock"
+      ],
+      "category": "Mobilier",
+      "usage": "Toile suspendue entre deux points pour s'allonger et se reposer.",
+      "lvis": "hammock"
+    },
+    {
+      "id": "picnic_hamper",
+      "fr": "panier de pique-nique",
+      "frArticle": "un panier de pique-nique",
+      "en": [
+        "picnic hamper",
+        "lidded basket"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Panier à couvercle pour transporter un pique-nique ou des provisions.",
+      "lvis": "hamper"
+    },
+    {
+      "id": "hamster",
+      "fr": "hamster",
+      "frArticle": "un hamster",
+      "en": [
+        "hamster"
+      ],
+      "category": "Animaux",
+      "usage": "Petit rongeur aux grosses joues, souvent animal de compagnie.",
+      "lvis": "hamster"
+    },
+    {
+      "id": "hair_drier",
+      "fr": "sèche-cheveux",
+      "frArticle": "un sèche-cheveux",
+      "en": [
+        "hair dryer",
+        "blow dryer"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Sert à sécher et coiffer les cheveux ; à tenir loin de l'eau.",
+      "coco": "hair drier",
+      "lvis": "hair_dryer"
+    },
+    {
+      "id": "hand_mirror",
+      "fr": "miroir à main",
+      "frArticle": "un miroir à main",
+      "en": [
+        "hand mirror"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Petit miroir qu'on tient à la main pour se regarder.",
+      "lvis": "hand_glass"
+    },
+    {
+      "id": "hand_towel",
+      "fr": "essuie-mains",
+      "frArticle": "un essuie-mains",
+      "en": [
+        "hand towel"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Petite serviette qui sert à s'essuyer les mains ou le visage.",
+      "lvis": "hand_towel"
+    },
+    {
+      "id": "hand_truck",
+      "fr": "diable",
+      "frArticle": "un diable",
+      "en": [
+        "hand truck",
+        "handcart",
+        "pushcart"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Chariot à roues qu'on pousse pour transporter des charges.",
+      "lvis": "handcart"
+    },
+    {
+      "id": "handcuffs",
+      "fr": "menottes",
+      "frArticle": "des menottes",
+      "en": [
+        "handcuffs"
+      ],
+      "category": "Divers",
+      "usage": "Anneaux métalliques reliés, utilisés par la police pour immobiliser les poignets.",
+      "lvis": "handcuff"
+    },
+    {
+      "id": "handkerchief",
+      "fr": "mouchoir en tissu",
+      "frArticle": "un mouchoir en tissu",
+      "en": [
+        "handkerchief"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Carré de tissu qui sert à se moucher ou à s'essuyer.",
+      "lvis": "handkerchief"
+    },
+    {
+      "id": "handle",
+      "fr": "poignée",
+      "frArticle": "une poignée",
+      "en": [
+        "handle",
+        "grip"
+      ],
+      "category": "Divers",
+      "usage": "Partie d'un objet qu'on saisit pour le tenir ou le déplacer.",
+      "lvis": "handle"
+    },
+    {
+      "id": "handsaw",
+      "fr": "scie",
+      "frArticle": "une scie",
+      "en": [
+        "handsaw",
+        "saw"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Sert à couper le bois à la main.",
+      "lvis": "handsaw"
+    },
+    {
+      "id": "hardcover_book",
+      "fr": "livre relié",
+      "frArticle": "un livre relié",
+      "en": [
+        "hardcover book",
+        "hardback book"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Livre à couverture rigide, plus solide qu'un livre de poche.",
+      "coco": "book",
+      "lvis": "hardback_book"
+    },
+    {
+      "id": "harmonium",
+      "fr": "harmonium",
+      "frArticle": "un harmonium",
+      "en": [
+        "harmonium",
+        "reed organ",
+        "organ"
+      ],
+      "category": "Musique",
+      "usage": "Instrument à clavier dont le son vient de l'air poussé dans des anches.",
+      "lvis": "harmonium"
+    },
+    {
+      "id": "hat",
+      "fr": "chapeau",
+      "frArticle": "un chapeau",
+      "en": [
+        "hat"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à protéger la tête du soleil ou du froid, ou à compléter une tenue.",
+      "lvis": "hat"
+    },
+    {
+      "id": "hatbox",
+      "fr": "boîte à chapeau",
+      "frArticle": "une boîte à chapeau",
+      "en": [
+        "hatbox"
+      ],
+      "category": "Divers",
+      "usage": "Boîte ronde qui sert à ranger ou à transporter un chapeau.",
+      "lvis": "hatbox"
+    },
+    {
+      "id": "veil",
+      "fr": "voile",
+      "frArticle": "un voile",
+      "en": [
+        "veil",
+        "bridal veil"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Tissu léger porté sur la tête ou le visage, par exemple lors d'un mariage.",
+      "lvis": "veil"
+    },
+    {
+      "id": "headband",
+      "fr": "bandeau",
+      "frArticle": "un bandeau",
+      "en": [
+        "headband"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Bande portée autour de la tête pour tenir les cheveux ou absorber la sueur.",
+      "lvis": "headband"
+    },
+    {
+      "id": "headboard",
+      "fr": "tête de lit",
+      "frArticle": "une tête de lit",
+      "en": [
+        "headboard"
+      ],
+      "category": "Mobilier",
+      "usage": "Panneau placé à la tête du lit, pour s'adosser et décorer.",
+      "coco": "bed",
+      "lvis": "headboard"
+    },
+    {
+      "id": "headlight",
+      "fr": "phare",
+      "frArticle": "un phare",
+      "en": [
+        "car headlight",
+        "headlight"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Lampe puissante à l'avant d'un véhicule pour éclairer la route.",
+      "lvis": "headlight"
+    },
+    {
+      "id": "headscarf",
+      "fr": "foulard",
+      "frArticle": "un foulard",
+      "en": [
+        "headscarf"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Carré de tissu noué sur la tête, pour se protéger ou par style.",
+      "lvis": "headscarf"
+    },
+    {
+      "id": "headset",
+      "fr": "casque audio",
+      "frArticle": "un casque audio",
+      "en": [
+        "headset",
+        "headphones",
+        "over-ear headphones"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à écouter et à parler, pour les appels ou les jeux, sans déranger les autres.",
+      "lvis": "headset"
+    },
+    {
+      "id": "heater",
+      "fr": "radiateur",
+      "frArticle": "un radiateur",
+      "en": [
+        "space heater",
+        "heater"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Appareil qui chauffe une pièce ou de l'eau.",
+      "lvis": "heater"
+    },
+    {
+      "id": "helicopter",
+      "fr": "hélicoptère",
+      "frArticle": "un hélicoptère",
+      "en": [
+        "helicopter"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Aéronef à rotor qui décolle verticalement et peut voler sur place.",
+      "lvis": "helicopter"
+    },
+    {
+      "id": "helmet",
+      "fr": "casque",
+      "frArticle": "un casque",
+      "en": [
+        "helmet",
+        "bike helmet"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Coiffure rigide qui protège la tête des chocs.",
+      "lvis": "helmet"
+    },
+    {
+      "id": "heron",
+      "fr": "héron",
+      "frArticle": "un héron",
+      "en": [
+        "heron"
+      ],
+      "category": "Animaux",
+      "usage": "Grand oiseau échassier à long cou, qui pêche au bord de l'eau.",
+      "coco": "bird",
+      "lvis": "heron"
+    },
+    {
+      "id": "high_chair",
+      "fr": "chaise haute",
+      "frArticle": "une chaise haute",
+      "en": [
+        "high chair"
+      ],
+      "category": "Mobilier",
+      "usage": "Chaise surélevée qui permet de faire manger un jeune enfant.",
+      "coco": "chair",
+      "lvis": "highchair"
+    },
+    {
+      "id": "hinge",
+      "fr": "charnière",
+      "frArticle": "une charnière",
+      "en": [
+        "hinge"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Pièce articulée qui permet à une porte ou à un couvercle de pivoter.",
+      "lvis": "hinge"
+    },
+    {
+      "id": "hippopotamus",
+      "fr": "hippopotame",
+      "frArticle": "un hippopotame",
+      "en": [
+        "hippopotamus",
+        "hippo"
+      ],
+      "category": "Animaux",
+      "usage": "Énorme mammifère d'Afrique qui vit dans les rivières et les lacs.",
+      "lvis": "hippopotamus"
+    },
+    {
+      "id": "hockey_stick",
+      "fr": "crosse de hockey",
+      "frArticle": "une crosse de hockey",
+      "en": [
+        "hockey stick"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à frapper le palet ou la balle au hockey.",
+      "lvis": "hockey_stick"
+    },
+    {
+      "id": "pig",
+      "fr": "cochon",
+      "frArticle": "un cochon",
+      "en": [
+        "pig",
+        "hog"
+      ],
+      "category": "Animaux",
+      "usage": "Animal d'élevage, élevé surtout pour sa viande.",
+      "lvis": "hog"
+    },
+    {
+      "id": "honey",
+      "fr": "miel",
+      "frArticle": "du miel",
+      "en": [
+        "honey",
+        "honey jar"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Liquide sucré fabriqué par les abeilles, mangé sur du pain ou dans le thé.",
+      "lvis": "honey"
+    },
+    {
+      "id": "range_hood",
+      "fr": "hotte aspirante",
+      "frArticle": "une hotte aspirante",
+      "en": [
+        "range hood",
+        "kitchen hood"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à aspirer les fumées et les odeurs de cuisson.",
+      "lvis": "fume_hood"
+    },
+    {
+      "id": "hook",
+      "fr": "crochet",
+      "frArticle": "un crochet",
+      "en": [
+        "hook",
+        "wall hook"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Sert à suspendre ou à accrocher des objets.",
+      "lvis": "hook"
+    },
+    {
+      "id": "hookah",
+      "fr": "chicha",
+      "frArticle": "une chicha",
+      "en": [
+        "hookah",
+        "shisha"
+      ],
+      "category": "Divers",
+      "usage": "Pipe à eau qui sert à fumer du tabac aromatisé.",
+      "lvis": "hookah"
+    },
+    {
+      "id": "hornet",
+      "fr": "frelon",
+      "frArticle": "un frelon",
+      "en": [
+        "hornet"
+      ],
+      "category": "Animaux",
+      "usage": "Grosse guêpe dont la piqûre est douloureuse.",
+      "lvis": "hornet"
+    },
+    {
+      "id": "horse",
+      "fr": "cheval",
+      "frArticle": "un cheval",
+      "en": [
+        "horse"
+      ],
+      "category": "Animaux",
+      "usage": "C'est un animal : on le monte pour l'équitation ou il aide aux travaux des champs.",
+      "coco": "horse",
+      "lvis": "horse"
+    },
+    {
+      "id": "hose",
+      "fr": "tuyau",
+      "frArticle": "un tuyau",
+      "en": [
+        "hose",
+        "hosepipe"
+      ],
+      "category": "Outils et bricolage",
+      "usage": "Tuyau souple qui conduit un liquide ou un gaz.",
+      "lvis": "hose"
+    },
+    {
+      "id": "hot_air_balloon",
+      "fr": "montgolfière",
+      "frArticle": "une montgolfière",
+      "en": [
+        "hot air balloon"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Ballon à air chaud qui emporte des passagers dans une nacelle.",
+      "lvis": "hot-air_balloon"
+    },
+    {
+      "id": "hotplate",
+      "fr": "plaque chauffante",
+      "frArticle": "une plaque chauffante",
+      "en": [
+        "hot plate",
+        "electric hotplate"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Appareil électrique portable qui sert à cuire ou à garder au chaud.",
+      "lvis": "hotplate"
+    },
+    {
+      "id": "hot_sauce",
+      "fr": "sauce piquante",
+      "frArticle": "de la sauce piquante",
+      "en": [
+        "hot sauce",
+        "hot sauce bottle"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Sauce pimentée qui relève le goût des plats.",
+      "lvis": "hot_sauce"
+    },
+    {
+      "id": "hourglass",
+      "fr": "sablier",
+      "frArticle": "un sablier",
+      "en": [
+        "hourglass",
+        "sand timer"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à mesurer une durée grâce au sable qui s'écoule.",
+      "lvis": "hourglass"
+    },
+    {
+      "id": "houseboat",
+      "fr": "péniche aménagée",
+      "frArticle": "une péniche aménagée",
+      "en": [
+        "houseboat"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Bateau aménagé pour y habiter.",
+      "coco": "boat",
+      "lvis": "houseboat"
+    },
+    {
+      "id": "hummingbird",
+      "fr": "colibri",
+      "frArticle": "un colibri",
+      "en": [
+        "hummingbird"
+      ],
+      "category": "Animaux",
+      "usage": "Minuscule oiseau aux couleurs vives, capable de voler sur place.",
+      "coco": "bird",
+      "lvis": "hummingbird"
+    },
+    {
+      "id": "hummus",
+      "fr": "houmous",
+      "frArticle": "du houmous",
+      "en": [
+        "hummus"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Purée de pois chiches au sésame, servie en tartinade.",
+      "lvis": "hummus"
+    },
+    {
+      "id": "polar_bear",
+      "fr": "ours blanc",
+      "frArticle": "un ours blanc",
+      "en": [
+        "polar bear"
+      ],
+      "category": "Animaux",
+      "usage": "Grand ours blanc des régions arctiques.",
+      "coco": "bear",
+      "lvis": "polar_bear"
+    },
+    {
+      "id": "ice_cream",
+      "fr": "glace",
+      "frArticle": "une glace",
+      "en": [
+        "ice cream"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Dessert glacé à base de crème ou de lait, sucré et parfumé.",
+      "lvis": "icecream"
+    },
+    {
+      "id": "popsicle",
+      "fr": "esquimau",
+      "frArticle": "un esquimau",
+      "en": [
+        "popsicle",
+        "ice pop"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Glace sur un bâtonnet, à l'eau ou à la crème.",
+      "lvis": "popsicle"
+    },
+    {
+      "id": "ice_maker",
+      "fr": "machine à glaçons",
+      "frArticle": "une machine à glaçons",
+      "en": [
+        "ice maker"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Appareil qui fabrique des glaçons.",
+      "lvis": "ice_maker"
+    },
+    {
+      "id": "ice_pack",
+      "fr": "poche de glace",
+      "frArticle": "une poche de glace",
+      "en": [
+        "ice pack",
+        "cold pack"
+      ],
+      "category": "Santé",
+      "usage": "Sert à refroidir une zone douloureuse ou gonflée.",
+      "lvis": "ice_pack"
+    },
+    {
+      "id": "ice_skate",
+      "fr": "patin à glace",
+      "frArticle": "un patin à glace",
+      "en": [
+        "ice skate",
+        "ice skates"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Chaussure à lame d'acier pour glisser sur la glace.",
+      "lvis": "ice_skate"
+    },
+    {
+      "id": "lighter",
+      "fr": "briquet",
+      "frArticle": "un briquet",
+      "en": [
+        "lighter",
+        "igniter"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à produire une flamme pour allumer une bougie ou un feu.",
+      "lvis": "igniter"
+    },
+    {
+      "id": "inhaler",
+      "fr": "inhalateur",
+      "frArticle": "un inhalateur",
+      "en": [
+        "inhaler",
+        "asthma inhaler"
+      ],
+      "category": "Santé",
+      "usage": "Dispositif qui délivre un médicament à inspirer par la bouche.",
+      "lvis": "inhaler"
+    },
+    {
+      "id": "mp3_player",
+      "fr": "baladeur MP3",
+      "frArticle": "un baladeur MP3",
+      "en": [
+        "mp3 player",
+        "iPod"
+      ],
+      "category": "Électronique",
+      "usage": "Petit appareil portable qui sert à écouter de la musique.",
+      "lvis": "iPod"
+    },
+    {
+      "id": "clothes_iron",
+      "fr": "fer à repasser",
+      "frArticle": "un fer à repasser",
+      "en": [
+        "clothes iron",
+        "steam iron"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à défroisser le linge grâce à sa semelle chaude.",
+      "lvis": "iron_(for_clothing)"
+    },
+    {
+      "id": "ironing_board",
+      "fr": "planche à repasser",
+      "frArticle": "une planche à repasser",
+      "en": [
+        "ironing board"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Planche pliante rembourrée sur laquelle on repasse le linge.",
+      "lvis": "ironing_board"
+    },
+    {
+      "id": "jacket",
+      "fr": "veste",
+      "frArticle": "une veste",
+      "en": [
+        "jacket"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Vêtement à manches qui s'arrête à la taille et protège du froid.",
+      "lvis": "jacket"
+    },
+    {
+      "id": "jam",
+      "fr": "confiture",
+      "frArticle": "de la confiture",
+      "en": [
+        "jam",
+        "jar of jam"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Fruits cuits avec du sucre, à tartiner sur du pain.",
+      "lvis": "jam"
+    },
+    {
+      "id": "jar",
+      "fr": "bocal",
+      "frArticle": "un bocal",
+      "en": [
+        "jar",
+        "glass jar"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Récipient à large ouverture, qui sert à conserver des aliments.",
+      "lvis": "jar"
+    },
+    {
+      "id": "jeans",
+      "fr": "jean",
+      "frArticle": "un jean",
+      "en": [
+        "jeans",
+        "denim jeans"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Pantalon en toile de denim, porté au quotidien.",
+      "lvis": "jean"
+    },
+    {
+      "id": "jeep",
+      "fr": "4x4",
+      "frArticle": "un 4x4",
+      "en": [
+        "jeep",
+        "off-road vehicle"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Voiture tout-terrain qui roule sur les chemins difficiles.",
+      "coco": "car",
+      "lvis": "jeep"
+    },
+    {
+      "id": "jelly_beans",
+      "fr": "bonbons gélifiés",
+      "frArticle": "des bonbons gélifiés",
+      "en": [
+        "jelly beans"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Petits bonbons sucrés et colorés en forme de haricot.",
+      "lvis": "jelly_bean"
+    },
+    {
+      "id": "t_shirt",
+      "fr": "t-shirt",
+      "frArticle": "un t-shirt",
+      "en": [
+        "t-shirt",
+        "jersey",
+        "tee shirt"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Haut léger à manches courtes, porté au quotidien.",
+      "lvis": "jersey"
+    },
+    {
+      "id": "jet_plane",
+      "fr": "avion à réaction",
+      "frArticle": "un avion à réaction",
+      "en": [
+        "jet plane",
+        "jet airliner"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Avion propulsé par des moteurs à réaction.",
+      "coco": "airplane",
+      "lvis": "jet_plane"
+    },
+    {
+      "id": "jewelry",
+      "fr": "bijou",
+      "frArticle": "un bijou",
+      "en": [
+        "jewelry",
+        "jewellery"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Objet de parure, comme une bague, un collier ou un bracelet.",
+      "lvis": "jewelry"
+    },
+    {
+      "id": "joystick",
+      "fr": "joystick",
+      "frArticle": "un joystick",
+      "en": [
+        "joystick"
+      ],
+      "category": "Électronique",
+      "usage": "Manche qui sert à diriger un jeu vidéo ou un appareil.",
+      "lvis": "joystick"
+    },
+    {
+      "id": "jumpsuit",
+      "fr": "combinaison",
+      "frArticle": "une combinaison",
+      "en": [
+        "jumpsuit"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Vêtement d'une seule pièce qui couvre le haut et le bas du corps.",
+      "lvis": "jumpsuit"
+    },
+    {
+      "id": "kayak",
+      "fr": "kayak",
+      "frArticle": "un kayak",
+      "en": [
+        "kayak"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Embarcation légère et fermée qu'on fait avancer avec une pagaie double.",
+      "coco": "boat",
+      "lvis": "kayak"
+    },
+    {
+      "id": "keg",
+      "fr": "fût",
+      "frArticle": "un fût",
+      "en": [
+        "keg",
+        "beer keg"
+      ],
+      "category": "Divers",
+      "usage": "Petit tonneau métallique qui contient de la bière ou une autre boisson.",
+      "lvis": "keg"
+    },
+    {
+      "id": "motorcycle",
+      "fr": "moto",
+      "frArticle": "une moto",
+      "en": [
+        "motorcycle",
+        "motorbike"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Sert à se déplacer rapidement sur la route ; le casque est indispensable.",
+      "coco": "motorcycle",
+      "lvis": "motorcycle"
+    },
+    {
+      "id": "train",
+      "fr": "train",
+      "frArticle": "un train",
+      "en": [
+        "train",
+        "passenger train"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Sert à transporter des voyageurs ou des marchandises sur de longues distances.",
+      "coco": "train",
+      "lvis": "train_(railroad_vehicle)"
+    },
+    {
+      "id": "truck",
+      "fr": "camion",
+      "frArticle": "un camion",
+      "en": [
+        "truck",
+        "lorry"
+      ],
+      "category": "Véhicules et transport",
+      "usage": "Sert à transporter des marchandises ou du matériel.",
+      "coco": "truck",
+      "lvis": "truck"
+    },
+    {
+      "id": "traffic_light",
+      "fr": "feu de circulation",
+      "frArticle": "un feu de circulation",
+      "en": [
+        "traffic light",
+        "traffic signal"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Sert à régler la circulation : on s'arrête au rouge, on passe au vert.",
+      "coco": "traffic light",
+      "lvis": "traffic_light"
+    },
+    {
+      "id": "stop_sign",
+      "fr": "panneau stop",
+      "frArticle": "un panneau stop",
+      "en": [
+        "stop sign"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Sert à imposer un arrêt complet avant de repartir prudemment.",
+      "coco": "stop sign",
+      "lvis": "stop_sign"
+    },
+    {
+      "id": "parking_meter",
+      "fr": "parcmètre",
+      "frArticle": "un parcmètre",
+      "en": [
+        "parking meter"
+      ],
+      "category": "Extérieur et ville",
+      "usage": "Sert à payer le temps de stationnement d'un véhicule.",
+      "coco": "parking meter",
+      "lvis": "parking_meter"
+    },
+    {
+      "id": "sheep",
+      "fr": "mouton",
+      "frArticle": "un mouton",
+      "en": [
+        "sheep",
+        "lamb"
+      ],
+      "category": "Animaux",
+      "usage": "C'est un animal d'élevage, surtout pour sa laine, son lait ou sa viande.",
+      "coco": "sheep",
+      "lvis": "sheep"
+    },
+    {
+      "id": "zebra",
+      "fr": "zèbre",
+      "frArticle": "un zèbre",
+      "en": [
+        "zebra"
+      ],
+      "category": "Animaux",
+      "usage": "C'est un animal sauvage, qu'on observe dans la savane ou dans un parc animalier.",
+      "coco": "zebra",
+      "lvis": "zebra"
+    },
+    {
+      "id": "umbrella",
+      "fr": "parapluie",
+      "frArticle": "un parapluie",
+      "en": [
+        "umbrella"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Sert à se protéger de la pluie, ou parfois du soleil.",
+      "coco": "umbrella",
+      "lvis": "umbrella"
+    },
+    {
+      "id": "tie",
+      "fr": "cravate",
+      "frArticle": "une cravate",
+      "en": [
+        "necktie",
+        "tie"
+      ],
+      "category": "Vêtements et accessoires",
+      "usage": "Accessoire noué autour du col, souvent avec une chemise, pour une tenue habillée.",
+      "coco": "tie",
+      "lvis": "necktie"
+    },
+    {
+      "id": "skis",
+      "fr": "skis",
+      "frArticle": "des skis",
+      "en": [
+        "skis",
+        "pair of skis"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Servent à glisser sur la neige.",
+      "coco": "skis",
+      "lvis": "ski"
+    },
+    {
+      "id": "snowboard",
+      "fr": "snowboard",
+      "frArticle": "un snowboard",
+      "en": [
+        "snowboard"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à descendre les pentes enneigées en glissant.",
+      "coco": "snowboard",
+      "lvis": "snowboard"
+    },
+    {
+      "id": "kite",
+      "fr": "cerf-volant",
+      "frArticle": "un cerf-volant",
+      "en": [
+        "kite"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Sert à jouer dehors en le faisant voler grâce au vent.",
+      "coco": "kite",
+      "lvis": "kite"
+    },
+    {
+      "id": "skateboard",
+      "fr": "skateboard",
+      "frArticle": "un skateboard",
+      "en": [
+        "skateboard"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à rouler et à faire des figures ; casque et protections conseillés.",
+      "coco": "skateboard",
+      "lvis": "skateboard"
+    },
+    {
+      "id": "surfboard",
+      "fr": "planche de surf",
+      "frArticle": "une planche de surf",
+      "en": [
+        "surfboard"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à glisser sur les vagues.",
+      "coco": "surfboard",
+      "lvis": "surfboard"
+    },
+    {
+      "id": "tennis_racket",
+      "fr": "raquette de tennis",
+      "frArticle": "une raquette de tennis",
+      "en": [
+        "tennis racket"
+      ],
+      "category": "Sport et loisirs",
+      "usage": "Sert à frapper la balle au tennis.",
+      "coco": "tennis racket",
+      "lvis": "tennis_racket"
+    },
+    {
+      "id": "wine_glass",
+      "fr": "verre à pied",
+      "frArticle": "un verre à pied",
+      "en": [
+        "wine glass",
+        "stemmed glass"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à boire à table, souvent du vin ou de l'eau.",
+      "coco": "wine glass",
+      "lvis": "wineglass"
+    },
+    {
+      "id": "knife",
+      "fr": "couteau",
+      "frArticle": "un couteau",
+      "en": [
+        "knife",
+        "kitchen knife"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à couper les aliments ou d'autres matières. Attention à la lame.",
+      "coco": "knife",
+      "lvis": "knife"
+    },
+    {
+      "id": "spoon",
+      "fr": "cuillère",
+      "frArticle": "une cuillère",
+      "en": [
+        "spoon"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à manger des aliments liquides ou mous, et à mélanger.",
+      "coco": "spoon",
+      "lvis": "spoon"
+    },
+    {
+      "id": "sandwich",
+      "fr": "sandwich",
+      "frArticle": "un sandwich",
+      "en": [
+        "sandwich"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Se mange en repas rapide ; vérifiez vous-même les ingrédients et les allergènes.",
+      "coco": "sandwich",
+      "lvis": "sandwich"
+    },
+    {
+      "id": "orange",
+      "fr": "orange",
+      "frArticle": "une orange",
+      "en": [
+        "orange fruit",
+        "orange"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Se mange épluchée ou se presse en jus.",
+      "coco": "orange",
+      "lvis": "orange_(fruit)"
+    },
+    {
+      "id": "hot_dog",
+      "fr": "hot-dog",
+      "frArticle": "un hot-dog",
+      "en": [
+        "hot dog"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Se mange en repas rapide ; vérifiez vous-même les ingrédients.",
+      "coco": "hot dog"
+    },
+    {
+      "id": "pizza",
+      "fr": "pizza",
+      "frArticle": "une pizza",
+      "en": [
+        "pizza"
+      ],
+      "category": "Nourriture et boissons",
+      "usage": "Se mange en plat principal, souvent à partager.",
+      "coco": "pizza",
+      "lvis": "pizza"
+    },
+    {
+      "id": "couch",
+      "fr": "canapé",
+      "frArticle": "un canapé",
+      "en": [
+        "couch",
+        "sofa"
+      ],
+      "category": "Mobilier",
+      "usage": "Sert à s'asseoir à plusieurs ou à se détendre, souvent dans le salon.",
+      "coco": "couch",
+      "lvis": "sofa"
+    },
+    {
+      "id": "potted_plant",
+      "fr": "plante en pot",
+      "frArticle": "une plante en pot",
+      "en": [
+        "potted plant",
+        "houseplant"
+      ],
+      "category": "Plantes et nature",
+      "usage": "Sert à décorer et à apporter de la verdure ; elle a besoin de lumière et d'eau.",
+      "coco": "potted plant"
+    },
+    {
+      "id": "toilet",
+      "fr": "toilettes",
+      "frArticle": "des toilettes",
+      "en": [
+        "toilet",
+        "toilet bowl"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Servent aux besoins naturels ; on tire la chasse d'eau après usage.",
+      "coco": "toilet",
+      "lvis": "toilet"
+    },
+    {
+      "id": "tv",
+      "fr": "télévision",
+      "frArticle": "une télévision",
+      "en": [
+        "television",
+        "TV"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à regarder des émissions, des films ou des vidéos, et parfois à jouer.",
+      "coco": "tv",
+      "lvis": "television_set"
+    },
+    {
+      "id": "laptop",
+      "fr": "ordinateur portable",
+      "frArticle": "un ordinateur portable",
+      "en": [
+        "laptop",
+        "laptop computer"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à travailler, écrire, naviguer et communiquer, y compris en déplacement.",
+      "coco": "laptop",
+      "lvis": "laptop_computer"
+    },
+    {
+      "id": "mouse",
+      "fr": "souris",
+      "frArticle": "une souris",
+      "en": [
+        "computer mouse",
+        "mouse"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à déplacer le pointeur et à cliquer sur un écran d'ordinateur.",
+      "coco": "mouse",
+      "lvis": "mouse_(computer_equipment)"
+    },
+    {
+      "id": "remote",
+      "fr": "télécommande",
+      "frArticle": "une télécommande",
+      "en": [
+        "remote control",
+        "TV remote"
+      ],
+      "category": "Électronique",
+      "usage": "Sert à commander une télévision ou un autre appareil sans le toucher.",
+      "coco": "remote",
+      "lvis": "remote_control"
+    },
+    {
+      "id": "microwave",
+      "fr": "micro-ondes",
+      "frArticle": "un micro-ondes",
+      "en": [
+        "microwave oven",
+        "microwave"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à réchauffer ou décongeler rapidement des aliments ; pas de métal à l'intérieur.",
+      "coco": "microwave",
+      "lvis": "microwave_oven"
+    },
+    {
+      "id": "oven",
+      "fr": "four",
+      "frArticle": "un four",
+      "en": [
+        "oven"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à cuire ou rôtir des plats ; attention, il chauffe fort.",
+      "coco": "oven",
+      "lvis": "oven"
+    },
+    {
+      "id": "toaster",
+      "fr": "grille-pain",
+      "frArticle": "un grille-pain",
+      "en": [
+        "toaster"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à griller des tranches de pain.",
+      "coco": "toaster",
+      "lvis": "toaster"
+    },
+    {
+      "id": "sink",
+      "fr": "évier",
+      "frArticle": "un évier",
+      "en": [
+        "sink",
+        "bathroom sink"
+      ],
+      "category": "Cuisine et vaisselle",
+      "usage": "Sert à se laver les mains, faire la vaisselle ou prendre de l'eau.",
+      "coco": "sink",
+      "lvis": "sink"
+    },
+    {
+      "id": "vase",
+      "fr": "vase",
+      "frArticle": "un vase",
+      "en": [
+        "vase",
+        "flower vase"
+      ],
+      "category": "Maison et décoration",
+      "usage": "Sert à présenter des fleurs dans de l'eau, ou simplement à décorer.",
+      "coco": "vase",
+      "lvis": "vase"
+    },
+    {
+      "id": "scissors",
+      "fr": "ciseaux",
+      "frArticle": "des ciseaux",
+      "en": [
+        "scissors"
+      ],
+      "category": "Bureau et papeterie",
+      "usage": "Servent à couper du papier, du tissu ou du carton. Attention aux lames.",
+      "coco": "scissors",
+      "lvis": "scissors"
+    },
+    {
+      "id": "teddy_bear",
+      "fr": "ours en peluche",
+      "frArticle": "un ours en peluche",
+      "en": [
+        "teddy bear",
+        "stuffed bear"
+      ],
+      "category": "Jouets et jeux",
+      "usage": "Sert de doudou ou de jouet, souvent pour les enfants.",
+      "coco": "teddy bear",
+      "lvis": "teddy_bear"
+    },
+    {
+      "id": "toothbrush",
+      "fr": "brosse à dents",
+      "frArticle": "une brosse à dents",
+      "en": [
+        "toothbrush"
+      ],
+      "category": "Salle de bain et hygiène",
+      "usage": "Sert à se brosser les dents, idéalement deux fois par jour.",
+      "coco": "toothbrush",
+      "lvis": "toothbrush"
+    }
+  ]
+}

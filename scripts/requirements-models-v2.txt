@@ -1,0 +1,11 @@
+# Pipeline models-v2 (SigLIP 2 + vocabulaire + SAM 2.1) — macOS arm64, Python 3.11 (.github/workflows/models-v2.yml)
+# coremltools 9.0 est validé avec PyTorch 2.7.0 ; transformers 4.53.3 charge SigLIP 2 (model_type « siglip »).
+torch==2.7.0
+coremltools==9.0
+transformers==4.53.3
+tokenizers==0.21.4
+safetensors==0.5.3
+huggingface-hub==0.34.4
+sentencepiece==0.2.0
+numpy==2.2.6
+pillow==11.3.0

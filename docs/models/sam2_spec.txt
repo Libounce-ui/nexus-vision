@@ -1,0 +1,157 @@
+SAM 2.1 tiny — Core ML (Apple) — contrat d'entrée/sortie mesuré pour Nexus Vision
+====================================================================================================
+Source : https://huggingface.co/apple/coreml-sam2.1-tiny @ 39ae0a8a83e5e6cd196e804bf7cccc5f8171f306
+Licence : Apache-2.0 (fiche du modèle Core ML ; modèle d'origine facebook/sam2.1-hiera-tiny, Apache-2.0).
+Fichiers : SAM2_1TinyImageEncoderFLOAT16.mlpackage, SAM2_1TinyPromptEncoderFLOAT16.mlpackage, SAM2_1TinyMaskDecoderFLOAT16.mlpackage (copiés tels quels dans SAM2/).
+Mesuré sur : macOS-26.7.3-arm64-arm-64bit (arm64), coremltools 9.0.
+Généré par scripts/probe_sam2.py (workflow .github/workflows/models-v2.yml) — ne pas éditer à la main.
+
+CONTRAT (vérifié par les prédictions ci-dessous)
+----------------------------------------------------------------------------------------------------
+1. Encodeur d'image : entrée `image` image 1024x1024 (voir le type de couleur et
+   la normalisation insérée plus bas) ; l'image (ou le recadrage carré) est REDIMENSIONNÉE en carré sans
+   conserver les proportions, comme SAM 2 d'origine (pas de bandes). Sorties : `image_embedding` [1, 256, 64, 64], `feats_s0` [1, 32, 256, 256], `feats_s1` [1, 64, 128, 128].
+   Calculer une fois par image (ou recadrage) ; réutiliser pour plusieurs invites.
+2. Encodeur d'invite : `points` FLOAT16 [1, 1, 2], `labels` FLOAT16 [1, 1] ; sorties `sparse_embeddings` [], `dense_embeddings` [1, 256, 64, 64].
+   Coordonnées en PIXELS de l'image d'entrée 1024x1024 : x1024 = x_px / largeur x 1024, y1024 = y_px / hauteur x 1024 (origine en haut à gauche, x vers la droite, y vers le bas).
+   Étiquettes : 1 = point positif, 0 = point négatif, 2 = coin haut-gauche de boîte, 3 = coin bas-droite,
+   -1 = point de remplissage (ignoré). Nombre de points N variable (voir « formes admises »).
+   Mesuré : N points -> `sparse_embeddings` N=1: [1, 2, 256], N=2: [1, 3, 256], N=3: [1, 4, 256] ; le décodeur n'accepte que les formes énumérées (voir plus bas) : respecter N maximal en conséquence.
+   Types : `points` et `labels` sont des MultiArray FLOAT16 dans ce modèle (pas Int32 comme dans sam2-studio, écrit pour la variante Small) ; ici essayés en FLOAT16.
+3. Décodeur de masque : entrées `image_embedding`, `sparse_embedding`, `dense_embedding`, `feats_s0`, `feats_s1` (sorties des deux encodeurs, mêmes noms ; `sparse_embedding` <- `sparse_embeddings`, `dense_embedding` <- `dense_embeddings`).
+   Sorties : masques [1, 3, 256, 256] = LOGITS (min/max observés -15.7 / 11.6) sur toute l'image d'entrée 1024x1024 à 1/4 de résolution ; scores [1, 3] = IoU prédite de chaque masque.
+   Masque retenu = argmax(scores) ; agrandir bilinéairement les logits à la taille de l'image d'origine
+   (largeur x hauteur, donc sans proportions), puis seuil logit > 0 (= sigmoïde > 0,5).
+
+IoU MOYENNE avec le masque de vérité LVIS (masque = argmax des scores), par convention d'invite
+----------------------------------------------------------------------------------------------------
+  point (x,y en 1024, label 1)                     0.561   meilleur des 3 :  0.929   (n=5, refus=0)
+  point + remplissage (0,0, label -1)              0.562   meilleur des 3 :  0.931   (n=5, refus=0)
+  point + point négatif (label 0)                  0.568   meilleur des 3 :  0.928   (n=5, refus=0)
+  boîte seule (coins labels 2,3)                   0.921   meilleur des 3 :  0.942   (n=5, refus=0)
+  boîte + point positif (2,3,1)                    0.943   meilleur des 3 :  0.944   (n=5, refus=0)
+  TÉMOIN boîte x/y inversés                        0.433   meilleur des 3 :  0.442   (n=5, refus=0)
+  TÉMOIN boîte normalisée 0-1 (sans x1024)         0.000   meilleur des 3 :  0.000   (n=5, refus=0)
+  TÉMOIN point x/y inversés                        0.193   meilleur des 3 :  0.456   (n=5, refus=0)
+  TÉMOIN point normalisé 0-1 (sans x1024)          0.000   meilleur des 3 :  0.012   (n=5, refus=0)
+  -> Un point seul est ambigu (SAM choisit souvent une partie : fenêtre du bus, écran du portable) ;
+     avec la boîte (+ points), l'IoU est élevée : l'app doit TOUJOURS donner une boîte quand elle en a une.
+  -> les TÉMOINS (x/y inversés, coordonnées 0-1) doivent être nettement plus bas : ils prouvent l'unité
+     et l'ordre des coordonnées.
+
+DÉTAIL PAR IMAGE (COCO val2017, annotation LVIS v1 val, CC BY 4.0)
+----------------------------------------------------------------------------------------------------
+  000000000776.jpg 428x640 « teddy_bear » point (132, 474) px, boîte [0, 269, 320, 371]
+      point (x,y en 1024, label 1)                  IoU 0.543 (masque 2, IoU des 3 [0.984, 0.329, 0.543], scores [0.58, 0.571, 0.973])
+      point + remplissage (0,0, label -1)           IoU 0.546 (masque 2, IoU des 3 [0.982, 0.347, 0.546], scores [0.628, 0.655, 0.977])
+      point + point négatif (label 0)               IoU 0.541 (masque 2, IoU des 3 [0.982, 0.277, 0.541], scores [0.647, 0.578, 0.977])
+      boîte seule (coins labels 2,3)                IoU 0.975 (masque 2, IoU des 3 [0.988, 0.175, 0.975], scores [0.976, 0.814, 0.98])
+      boîte + point positif (2,3,1)                 IoU 0.987 (masque 0, IoU des 3 [0.987, 0.548, 0.971], scores [0.976, 0.813, 0.924])
+      TÉMOIN boîte x/y inversés                     IoU 0.000 (masque 2, IoU des 3 [0.0, 0.0, 0.0], scores [0.804, 0.768, 0.947])
+      TÉMOIN boîte normalisée 0-1 (sans x1024)      IoU 0.000 (masque 2, IoU des 3 [0.0, 0.0, 0.0], scores [0.383, 0.688, 0.749])
+      TÉMOIN point x/y inversés                     IoU 0.000 (masque 1, IoU des 3 [0.0, 0.0, 0.0], scores [0.004, 0.543, 0.008])
+      TÉMOIN point normalisé 0-1 (sans x1024)       IoU 0.000 (masque 1, IoU des 3 [0.0, 0.0, 0.0], scores [0.01, 0.684, 0.02])
+  000000001503.jpg 320x240 « laptop_computer » point (42, 174) px, boîte [1, 99, 125, 140]
+      point (x,y en 1024, label 1)                  IoU 0.466 (masque 2, IoU des 3 [0.857, 0.079, 0.466], scores [0.306, 0.403, 0.717])
+      point + remplissage (0,0, label -1)           IoU 0.467 (masque 2, IoU des 3 [0.866, 0.083, 0.467], scores [0.441, 0.303, 0.929])
+      point + point négatif (label 0)               IoU 0.464 (masque 2, IoU des 3 [0.859, 0.095, 0.464], scores [0.551, 0.295, 0.945])
+      boîte seule (coins labels 2,3)                IoU 0.940 (masque 2, IoU des 3 [0.917, 0.01, 0.94], scores [0.954, 0.791, 0.973])
+      boîte + point positif (2,3,1)                 IoU 0.929 (masque 2, IoU des 3 [0.93, 0.051, 0.929], scores [0.948, 0.666, 0.958])
+      TÉMOIN boîte x/y inversés                     IoU 0.000 (masque 2, IoU des 3 [0.0, 0.0, 0.0], scores [0.878, 0.839, 0.925])
+      TÉMOIN boîte normalisée 0-1 (sans x1024)      IoU 0.000 (masque 2, IoU des 3 [0.0, 0.0, 0.0], scores [0.0, 0.0, 0.0])
+      TÉMOIN point x/y inversés                     IoU 0.000 (masque 0, IoU des 3 [0.0, 0.0, 0.0], scores [0.841, 0.473, 0.78])
+      TÉMOIN point normalisé 0-1 (sans x1024)       IoU 0.000 (masque 2, IoU des 3 [0.0, 0.0, 0.0], scores [0.635, 0.054, 0.929])
+  000000001584.jpg 612x612 « bus_(vehicle) » point (314, 312) px, boîte [121, 86, 405, 448]
+      point (x,y en 1024, label 1)                  IoU 0.002 (masque 1, IoU des 3 [0.97, 0.002, 0.062], scores [0.001, 0.938, 0.013])
+      point + remplissage (0,0, label -1)           IoU 0.002 (masque 1, IoU des 3 [0.969, 0.002, 0.079], scores [0.002, 0.934, 0.016])
+      point + point négatif (label 0)               IoU 0.002 (masque 1, IoU des 3 [0.964, 0.002, 0.079], scores [0.004, 0.927, 0.032])
+      boîte seule (coins labels 2,3)                IoU 0.969 (masque 2, IoU des 3 [0.979, 0.274, 0.969], scores [0.986, 0.972, 0.989])
+      boîte + point positif (2,3,1)                 IoU 0.977 (masque 0, IoU des 3 [0.977, 0.499, 0.964], scores [0.986, 0.938, 0.981])
+      TÉMOIN boîte x/y inversés                     IoU 0.926 (masque 2, IoU des 3 [0.974, 0.398, 0.926], scores [0.932, 0.922, 0.951])
+      TÉMOIN boîte normalisée 0-1 (sans x1024)      IoU 0.000 (masque 2, IoU des 3 [0.0, 0.0, 0.0], scores [0.005, 0.013, 0.017])
+      TÉMOIN point x/y inversés                     IoU 0.002 (masque 1, IoU des 3 [0.972, 0.002, 0.045], scores [0.001, 0.925, 0.011])
+      TÉMOIN point normalisé 0-1 (sans x1024)       IoU 0.000 (masque 0, IoU des 3 [0.0, 0.0, 0.0], scores [0.942, 0.006, 0.735])
+  000000001675.jpg 640x480 « cat » point (304, 190) px, boîte [0, 13, 640, 296]
+      point (x,y en 1024, label 1)                  IoU 0.966 (masque 2, IoU des 3 [0.931, 0.563, 0.966], scores [0.899, 0.454, 0.964])
+      point + remplissage (0,0, label -1)           IoU 0.967 (masque 2, IoU des 3 [0.947, 0.575, 0.967], scores [0.936, 0.5, 0.953])
+      point + point négatif (label 0)               IoU 0.973 (masque 2, IoU des 3 [0.962, 0.566, 0.973], scores [0.903, 0.418, 0.938])
+      boîte seule (coins labels 2,3)                IoU 0.986 (masque 2, IoU des 3 [0.979, 0.764, 0.986], scores [0.943, 0.863, 0.98])
+      boîte + point positif (2,3,1)                 IoU 0.985 (masque 2, IoU des 3 [0.983, 0.796, 0.985], scores [0.948, 0.897, 0.97])
+      TÉMOIN boîte x/y inversés                     IoU 0.571 (masque 2, IoU des 3 [0.49, 0.002, 0.571], scores [0.278, 0.243, 0.65])
+      TÉMOIN boîte normalisée 0-1 (sans x1024)      IoU 0.000 (masque 2, IoU des 3 [0.0, 0.0, 0.0], scores [0.002, 0.003, 0.006])
+      TÉMOIN point x/y inversés                     IoU 0.962 (masque 0, IoU des 3 [0.962, 0.034, 0.977], scores [0.964, 0.026, 0.954])
+      TÉMOIN point normalisé 0-1 (sans x1024)       IoU 0.000 (masque 2, IoU des 3 [0.0, 0.0, 0.0], scores [0.871, 0.182, 0.934])
+  000000002587.jpg 500x375 « banana » point (216, 252) px, boîte [55, 30, 393, 326]
+      point (x,y en 1024, label 1)                  IoU 0.830 (masque 1, IoU des 3 [0.335, 0.83, 0.867], scores [0.382, 0.905, 0.828])
+      point + remplissage (0,0, label -1)           IoU 0.829 (masque 1, IoU des 3 [0.343, 0.829, 0.871], scores [0.435, 0.892, 0.875])
+      point + point négatif (label 0)               IoU 0.861 (masque 2, IoU des 3 [0.365, 0.813, 0.861], scores [0.427, 0.895, 0.904])
+      boîte seule (coins labels 2,3)                IoU 0.737 (masque 2, IoU des 3 [0.408, 0.819, 0.737], scores [0.733, 0.885, 0.908])
+      boîte + point positif (2,3,1)                 IoU 0.838 (masque 1, IoU des 3 [0.405, 0.838, 0.842], scores [0.69, 0.892, 0.865])
+      TÉMOIN boîte x/y inversés                     IoU 0.667 (masque 2, IoU des 3 [0.363, 0.06, 0.667], scores [0.713, 0.781, 0.867])
+      TÉMOIN boîte normalisée 0-1 (sans x1024)      IoU 0.000 (masque 2, IoU des 3 [0.0, 0.0, 0.0], scores [0.042, 0.156, 0.193])
+      TÉMOIN point x/y inversés                     IoU 0.000 (masque 2, IoU des 3 [0.333, 0.0, 0.0], scores [0.383, 0.45, 0.937])
+      TÉMOIN point normalisé 0-1 (sans x1024)       IoU 0.000 (masque 2, IoU des 3 [0.06, 0.0, 0.0], scores [0.22, 0.006, 0.365])
+
+TEMPS SUR L'EXÉCUTEUR CI (informatif ; machine virtuelle macOS, pas un iPhone/iPad)
+----------------------------------------------------------------------------------------------------
+  ALL       image_encoder_ms   médiane 316.5 ms (min 315.3, max 317.2, n=5)
+  ALL       prompt_encoder_ms  médiane 1.2 ms (min 1.1, max 1.6, n=10)
+  ALL       mask_decoder_ms    médiane 70.5 ms (min 65.8, max 72.9, n=10)
+  CPU_ONLY  image_encoder_ms   médiane 325.3 ms (min 320.4, max 334.6, n=5)
+  CPU_ONLY  prompt_encoder_ms  médiane 1.7 ms (min 1.4, max 3.1, n=10)
+  CPU_ONLY  mask_decoder_ms    médiane 73.3 ms (min 72.7, max 75.9, n=10)
+
+REMARQUE : au chargement avec computeUnits ALL, le journal E5RT signale « Could not infer a new output shape
+for conv_transpose when output_shape is given as an input » (formes dynamiques du décodeur) ; les prédictions
+restent correctes (IoU ci-dessus). À surveiller sur l'appareil (repli possible sur CPU pour ce modèle).
+
+SPÉCIFICATIONS CORE ML EXACTES
+----------------------------------------------------------------------------------------------------
+== SAM2_1TinyImageEncoderFLOAT16.mlpackage
+  type : mlProgram ; specificationVersion 8
+  meta[com.github.apple.coremltools.source] = torch==2.4.0
+  meta[com.github.apple.coremltools.source_dialect] = TorchScript
+  meta[com.github.apple.coremltools.version] = 7.2
+ENTRÉES
+  image: Image 1024x1024 RGB
+SORTIES
+  image_embedding: MultiArray FLOAT16 forme [1, 256, 64, 64]
+  feats_s0: MultiArray FLOAT16 forme [1, 32, 256, 256]
+  feats_s1: MultiArray FLOAT16 forme [1, 64, 128, 128]
+  opérations appliquées à `image` (opset CoreML7) :
+    [0] mul(x=image, y=[0.017352]) -> image__scaled__
+    [1] add(x=image__scaled__, y=[-2.117904,-2.035714,-1.804444]) -> image__biased__
+  taille du paquet : 67224493 octets (67.2 Mo)
+
+== SAM2_1TinyPromptEncoderFLOAT16.mlpackage
+  type : mlProgram ; specificationVersion 8
+  meta[com.github.apple.coremltools.source] = torch==2.4.0
+  meta[com.github.apple.coremltools.source_dialect] = TorchScript
+  meta[com.github.apple.coremltools.version] = 7.2
+ENTRÉES
+  points: MultiArray FLOAT16 forme [1, 1, 2]
+      formes admises : [1..1, 1..16, 2..2]
+  labels: MultiArray FLOAT16 forme [1, 1]
+      formes admises : [1..1, 1..16]
+SORTIES
+  sparse_embeddings: MultiArray FLOAT16 forme []
+  dense_embeddings: MultiArray FLOAT16 forme [1, 256, 64, 64]
+  taille du paquet : 2122291 octets (2.1 Mo)
+
+== SAM2_1TinyMaskDecoderFLOAT16.mlpackage
+  type : mlProgram ; specificationVersion 8
+  meta[com.github.apple.coremltools.source] = torch==2.4.0
+  meta[com.github.apple.coremltools.source_dialect] = TorchScript
+  meta[com.github.apple.coremltools.version] = 7.2
+ENTRÉES
+  image_embedding: MultiArray FLOAT16 forme [1, 256, 64, 64]
+  sparse_embedding: MultiArray FLOAT16 forme [1, 2, 256]
+      formes admises : [1, 2, 256], [1, 3, 256], [1, 4, 256], [1, 5, 256], [1, 6, 256], [1, 7, 256], [1, 8, 256], [1, 9, 256], [1, 10, 256], [1, 11, 256], [1, 12, 256], [1, 13, 256], [1, 14, 256], [1, 15, 256]
+  dense_embedding: MultiArray FLOAT16 forme [1, 256, 64, 64]
+  feats_s0: MultiArray FLOAT16 forme [1, 32, 256, 256]
+  feats_s1: MultiArray FLOAT16 forme [1, 64, 128, 128]
+SORTIES
+  low_res_masks: MultiArray FLOAT16 forme [1, 3, 256, 256]
+  scores: MultiArray FLOAT16 forme [1, 3]
+  taille du paquet : 10298184 octets (10.3 Mo)
+
