@@ -7,6 +7,7 @@
 //  du nom (Détecteur / Vocabulaire / Appris) et état du suivi (« Cible hors champ — je la cherche… »,
 //  « Retrouvée »). iPad : carte flottante en bas à gauche ; iPhone : carte pleine largeur au-dessus
 //  du dock (version compacte).
+//  v0.4 : bouton « Analyser · Questions » → `DetailSheet` (lecture du texte, IA Apple locale, questions).
 //
 
 import SwiftUI
@@ -71,6 +72,8 @@ struct SelectionCard: View {
     var compact: Bool
     /// Ouvre la feuille « Apprendre » (pour donner un autre nom).
     let onTeach: () -> Void
+    /// v0.4 — feuille « Analyse » (texte lu, IA locale, questions).
+    @State private var showDetail = false
 
     var body: some View {
         if let content = SelectionCardContent.make(from: model) {
@@ -118,6 +121,8 @@ struct SelectionCard: View {
             if !c.searching && (!c.alternatives.isEmpty || c.source != nil) {
                 alternativesRow(c)
             }
+
+            analyzeButton(c)
         }
         .padding(compact ? 14 : 18)
         .frame(maxWidth: compact ? .infinity : 360, alignment: .leading)
@@ -125,6 +130,35 @@ struct SelectionCard: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: c)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Objet sélectionné")
+        .sheet(isPresented: $showDetail) {
+            DetailSheet(answers: model.answers, mode: .object)
+                .environmentObject(model)
+        }
+    }
+
+    // MARK: « Analyser · Questions » (v0.4)
+
+    private func analyzeButton(_ c: SelectionCardContent) -> some View {
+        Button {
+            showDetail = true
+        } label: {
+            Label("Analyser · Questions", systemImage: "sparkle.magnifyingglass")
+                .font(.hud(compact ? .footnote : .subheadline, weight: .semibold))
+                .foregroundStyle(Theme.cyan)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .background(Capsule().fill(Theme.cyan.opacity(0.14)))
+                .overlay(Capsule().stroke(Theme.cyan.opacity(0.35), lineWidth: 0.5))
+                .frame(minHeight: Theme.minTouch)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleStyle())
+        .disabled(c.searching)
+        .opacity(c.searching ? 0.5 : 1)
+        .accessibilityLabel("Analyser l'objet et poser des questions")
+        .accessibilityHint("Lit le texte de l'objet et l'identifie précisément avec l'IA de l'appareil")
     }
 
     // MARK: En-tête

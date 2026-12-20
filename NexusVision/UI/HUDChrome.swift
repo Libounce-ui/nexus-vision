@@ -9,6 +9,8 @@
 //     est sélectionné, le dock « bourgeonne » : « Qu'est-ce que c'est ? », « À quoi ça sert ? »,
 //     « Apprendre », effacer (morphing GlassEffectContainer sous iOS 26) ;
 //   • TimerWidget, ToastView, TeachingHUD.
+//  v0.4 : dock + sous-titres (micro), « Lire le texte », suivi du regard (iPad / grands écrans) ; témoin
+//  « Micro · sous-titres » dans la capsule du haut.
 //
 
 import SwiftUI
@@ -44,6 +46,7 @@ struct TopStatusBar: View {
                 .accessibilityLabel("Nexus Vision")
             }
             ModeBadge()
+            CaptionsMicIndicator(service: model.captions)
             if !model.analysisEnabled {
                 Label("En pause", systemImage: "pause.fill")
                     .font(.hud(.caption, weight: .semibold))
@@ -206,6 +209,8 @@ struct ControlDock: View {
     let onDiagnostic: () -> Void
     let onSettings: () -> Void
     let onTeach: () -> Void
+    /// v0.4 — ouvre la feuille « Lire le texte » (toute l'image) ; nil = pas de bouton.
+    var onReadText: (() -> Void)? = nil
 
     @Namespace private var glassNamespace
 
@@ -254,12 +259,29 @@ struct ControlDock: View {
             .buttonStyle(PressScaleStyle())
             .accessibilityLabel("Analyser une photo")
             .accessibilityHint("Choisissez une image : elle est analysée sur l'appareil, la caméra est arrêtée")
+            // v0.4 — sous-titres en direct (micro, sur l'appareil).
+            CaptionsDockButton(service: model.captions)
             if !noCamera {
                 DockButton(systemName: "arrow.triangle.2.circlepath.camera",
                            label: model.cameraPosition == .back ? "Passer à la caméra avant" : "Passer à la caméra arrière",
-                           color: Theme.text) {
+                           color: model.gazeActive ? Theme.textFaint : Theme.text) {
                     model.switchCamera()
                 }
+            }
+            // v0.4 — suivi du regard (expérimental). Petit écran : seulement dans les réglages (place du dock).
+            if !noCamera && !compact && GazeService.isSupported {
+                DockButton(systemName: model.gazeActive ? "eye.fill" : "eye",
+                           label: model.gazeActive ? "Arrêter le suivi du regard" : "Suivi du regard (expérimental)",
+                           color: model.gazeActive ? Theme.violet : Theme.text) {
+                    model.toggleGazeMode()
+                }
+            }
+            // v0.4 — lire le texte de toute l'image (OCR + questions à l'IA locale). Rien à lire en démo.
+            if let onReadText, !model.isDemo {
+                DockButton(systemName: "text.viewfinder",
+                           label: "Lire le texte de l'image",
+                           color: Theme.text,
+                           action: onReadText)
             }
             if !compact {
                 DockButton(systemName: model.isSavingDiagnostic ? "hourglass" : "doc.text.magnifyingglass",

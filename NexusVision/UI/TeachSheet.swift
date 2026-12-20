@@ -100,7 +100,7 @@ struct TeachSheet: View {
                     }
 
                     if !model.hasSelection {
-                        Label("Sélectionnez d'abord l'objet : touchez-le ou pincez-le.",
+                        Label("Sélectionnez d'abord l'objet : touchez-le, pincez-le en maintenant ou pointez-le.",
                               systemImage: "exclamationmark.circle")
                             .font(.hud(.footnote, weight: .medium))
                             .foregroundStyle(Theme.amber)

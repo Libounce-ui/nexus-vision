@@ -14,7 +14,9 @@
 //    classification Apple seulement si SigLIP 2 est indisponible, filtrée (objets ayant une fiche, ni matières
 //    ni scènes, jamais de personnes) ;
 //  - suivi de l'objet sélectionné en repli (VNTrackObjectRequest + VNSequenceRequestHandler) ;
-//  - copie réduite de l'image analysée sur demande (capture diagnostic).
+//  - copie réduite de l'image analysée sur demande (capture diagnostic) ;
+//  - v0.4 : lecture de texte sur demande (`requestTextRecognition`) : recadrage copié sur la file de
+//    traitement, OCR Vision sur une file à part (la boucle temps réel n'attend jamais l'OCR).
 //  Un seul traitement en vol : les images qui arrivent pendant un traitement sont ignorées (jamais empilées).
 //  Aucune image n'est conservée au-delà du traitement (sauf l'image fixe du mode photo, mise en cache
 //  tant qu'elle est analysée) ; toute erreur Vision/Core ML donne un résultat partiel, jamais un crash.
@@ -228,6 +230,15 @@ final class VisionProcessor {
 
     private enum LoadState { case loading, ready, failed }
 
+    /// v0.4 — lecture de texte en attente de la prochaine image.
+    private struct TextJob {
+        var region: NRect
+        var isWholeImage: Bool
+        var mirrored: Bool
+        var requestedAt: Double
+        var completion: (TextReading) -> Void
+    }
+
     /// Segmentation en attente (une seule ; une nouvelle demande remplace la précédente).
     private struct SegmentationJob {
         var id: Int
@@ -268,6 +279,8 @@ final class VisionProcessor {
     private var _pendingEmbeddings: [EmbeddingRequest] = []
     private var _snapshotCounter = 0
     private var _pendingSnapshots: [Int: (CGImage?) -> Void] = [:]
+    private var _textCounter = 0
+    private var _pendingTextJobs: [Int: TextJob] = [:]
     private var _skippedBusy = 0
     private var _skippedThrottle = 0
     private var _analyzed = 0
@@ -277,6 +290,9 @@ final class VisionProcessor {
     private let processingQueue = DispatchQueue(label: "nexus.vision.processing", qos: .userInitiated)
     /// File sérialisée des modèles Core ML (YOLOX, SigLIP 2, SAM 2) : leurs instances ne sont utilisées que là.
     private let detectorQueue = DispatchQueue(label: "nexus.vision.detector", qos: .userInitiated)
+    /// v0.4 — file de l'OCR (priorité plus basse que la boucle temps réel) ; `textReader` n'est utilisé que là.
+    private let textQueue = DispatchQueue(label: "nexus.vision.text", qos: .utility)
+    private let textReader = TextReader()
     private let handRequest: VNDetectHumanHandPoseRequest
     private var classifyRequest: VNClassifyImageRequest?
     private var sequenceHandler = VNSequenceRequestHandler()
@@ -528,6 +544,33 @@ final class VisionProcessor {
         }
     }
 
+    /// v0.4 — lit le texte (OCR précis, français + anglais) sur la PROCHAINE image analysée (caméra ou
+    /// photo) : dans `box` agrandie de 10 %, ou dans toute l'image si `box` est nil. `mirrored` : l'image
+    /// analysée est en miroir (caméra avant) → le recadrage est remis à l'endroit avant lecture.
+    /// Le recadrage est copié sur la file de traitement (le tampon caméra est rendu aussitôt), l'OCR tourne
+    /// sur une file à part ; aucune image n'est conservée. Rappel sur cette file (jamais le main thread).
+    /// Aucune image analysée dans les 2 s (caméra arrêtée, mode démo) → `TextReading.failed`.
+    func requestTextRecognition(box: NRect?, mirrored: Bool = false,
+                                completion: @escaping (TextReading) -> Void) {
+        let region = TextReader.readRegion(for: box)
+        let requestedAt = CACurrentMediaTime()
+        let job = TextJob(region: region, isWholeImage: box == nil || region == .unit, mirrored: mirrored,
+                          requestedAt: requestedAt, completion: completion)
+        let token: Int = withLock {
+            _textCounter += 1
+            _pendingTextJobs[_textCounter] = job
+            return _textCounter
+        }
+        processingQueue.asyncAfter(deadline: .now() + Tuning.snapshotTimeout) { [weak self] in
+            guard let self = self else { return }
+            let expired = self.withLock { self._pendingTextJobs.removeValue(forKey: token) }
+            guard let job = expired else { return }
+            job.completion(.failed("Aucune image analysée : la caméra est arrêtée ou en pause.",
+                                   region: job.region, isWholeImage: job.isWholeImage,
+                                   milliseconds: (CACurrentMediaTime() - job.requestedAt) * 1000))
+        }
+    }
+
     /// Oublie la sélection de repli (en attente ou suivie). Ne touche pas aux contours/vecteurs demandés.
     func clearSelection() {
         withLock {
@@ -585,6 +628,7 @@ final class VisionProcessor {
         var segmenter: Segmenter?
         var segmentation: SegmentationJob?
         var snapshots: [Int: (CGImage?) -> Void]
+        var textJobs: [Int: TextJob]
     }
 
     private func takePendingWork() -> PendingWork {
@@ -613,6 +657,8 @@ final class VisionProcessor {
 
             let snapshots = _pendingSnapshots
             _pendingSnapshots = [:]
+            let textJobs = _pendingTextJobs
+            _pendingTextJobs = [:]
             return PendingWork(selection: selection,
                                hands: _handsEnabled,
                                mirror: _mirrorsChirality,
@@ -622,7 +668,8 @@ final class VisionProcessor {
                                embeddings: embeddings,
                                segmenter: _segmenter,
                                segmentation: segmentation,
-                               snapshots: snapshots)
+                               snapshots: snapshots,
+                               textJobs: textJobs)
         }
     }
 
@@ -779,6 +826,11 @@ final class VisionProcessor {
             }
         }
 
+        // 10 bis) v0.4 — lecture de texte : recadrage copié ici (quelques ms), OCR sur sa propre file.
+        if !pending.textJobs.isEmpty {
+            startTextRecognition(pending.textJobs, source: source)
+        }
+
         // 11) Publication. Si un effacement est arrivé pendant le traitement, on ne republie pas l'ancienne
         //     piste ; une remise à zéro annule aussi les résultats des demandes.
         var tracking = trackingState
@@ -817,6 +869,29 @@ final class VisionProcessor {
         result.segmentation = segmentation
         result.timings = timings
         onResult?(result)
+    }
+
+    /// v0.4 — copie les recadrages (file de traitement) puis lance l'OCR sur `textQueue`.
+    private func startTextRecognition(_ jobs: [Int: TextJob], source: CIImage) {
+        let reader = textReader
+        for (_, job) in jobs.sorted(by: { $0.key < $1.key }) {
+            let crop = TextReader.makeCrop(source: source, region: job.region, mirrored: job.mirrored,
+                                           context: ciContext)
+            textQueue.async {
+                autoreleasepool {
+                    let reading: TextReading
+                    if let crop = crop {
+                        reading = reader.recognize(crop: crop, region: job.region, isWholeImage: job.isWholeImage,
+                                                   mirrored: job.mirrored, requestedAt: job.requestedAt)
+                    } else {
+                        reading = .failed("Zone trop petite pour lire du texte : rapprochez l'objet.",
+                                          region: job.region, isWholeImage: job.isWholeImage,
+                                          milliseconds: (CACurrentMediaTime() - job.requestedAt) * 1000)
+                    }
+                    job.completion(reading)
+                }
+            }
+        }
     }
 
     /// Exécuté sur `detectorQueue` : détecteur, puis vecteurs, puis segmentation. Ne lève jamais.

@@ -4,7 +4,8 @@
 //
 //  Réglages en liste groupée, en-tête en verre (état de la reconnaissance et du mode).
 //  Sections : Reconnaissance, Objets appris (supprimables, avec confirmation), Analyse, Mains,
-//  Assistant, Affichage et performance, Caméra, Photo, Diagnostic, Simulation, Vie privée, À propos.
+//  Assistant, Sous-titres (v0.4), Affichage et performance, Caméra, Suivi du regard (v0.4), Photo, Diagnostic,
+//  Simulation, Vie privée, À propos.
 //  Seuls ces réglages, le consentement et les objets appris (vecteurs uniquement) restent sur l'appareil.
 //
 
@@ -29,8 +30,25 @@ struct SettingsView: View {
                 analysisSection
                 handsSection
                 assistantSection
+                CaptionsSettingsSection(service: model.captions)
                 displaySection
                 cameraSection
+                GazeSettingsSection(
+                    gaze: model.gaze,
+                    onToggle: {
+                        if model.gaze.isActive || model.gaze.hasConsent {
+                            model.toggleGazeMode()
+                        } else {
+                            // La feuille de consentement est portée par l'écran principal : on ferme d'abord.
+                            dismiss()
+                            model.toggleGazeModeAfterDismiss()
+                        }
+                    },
+                    onCalibrate: {
+                        dismiss()
+                        model.calibrateGazeAfterDismiss()
+                    },
+                    onRevoke: { model.revokeGazeConsent() })
                 photoSection
                 diagnosticSection
                 simulationSection
@@ -208,11 +226,12 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             .accessibilityLabel("Cadence d'analyse, en analyses par seconde")
 
-            Toggle("Pincer pour sélectionner", isOn: $model.pinchToSelect)
+            Toggle("Pincer et maintenir pour sélectionner", isOn: $model.pinchToSelect)
+            Toggle("Pointer du doigt pour sélectionner", isOn: $model.pointToSelect)
         } header: {
             Text("Analyse")
         } footer: {
-            Text("30 /s est plus fluide mais chauffe davantage ; en cas de surchauffe la charge est réduite automatiquement. Le cercle au bout des doigts se remplit quand le pincement approche ; l'objet visé s'éclaire.")
+            Text("30 /s est plus fluide mais chauffe davantage ; en cas de surchauffe la charge est réduite automatiquement. Pincez en gardant les doigts joints ~⅓ s (l'anneau se remplit), ou pointez l'objet de l'index ~1 s ; un geste sur une zone vide ne change pas la sélection.")
         }
     }
 
@@ -233,7 +252,7 @@ struct SettingsView: View {
         } header: {
             Text("Assistant")
         } footer: {
-            Text("Synthèse vocale française de l'appareil. Le micro n'est pas utilisé : les demandes se font au clavier ou avec les commandes rapides.")
+            Text("Synthèse vocale française de l'appareil. Le micro ne sert que si vous dictez une question ou activez les sous-titres.")
         }
     }
 
@@ -344,11 +363,15 @@ struct SettingsView: View {
     private var privacySection: some View {
         Section {
             PrivacyRow(icon: "cpu", title: "100 % sur l'appareil",
-                       detail: "Mains, objets et commandes sont analysés localement. Aucune connexion réseau, aucun compte.")
+                       detail: "Mains, objets, texte lu, réponses de l'IA Apple et sous-titres sont calculés localement. Aucune connexion réseau, aucun compte.")
             PrivacyRow(icon: "externaldrive.badge.xmark", title: "Rien n'est enregistré",
                        detail: "Aucune photo, vidéo ni journal automatique. Restent sur l'appareil : ces réglages, votre consentement, les objets appris (empreintes numériques, sans image) et les captures diagnostic que vous demandez — tous supprimables ici.")
             PrivacyRow(icon: "memorychip", title: "Mémoire de 5 secondes",
                        detail: "Un court contexte (mains, objet suivi, mouvement) reste en mémoire vive 5 s, puis est effacé. Il est purgé à l'arrêt et en arrière-plan.")
+            PrivacyRow(icon: "mic.slash", title: "Micro seulement à votre demande",
+                       detail: "Dictée d'une question ou sous-titres : témoin rouge visible, transcription sur l'appareil, voix non distinguées, texte effacé à l'arrêt et en arrière-plan.")
+            PrivacyRow(icon: "eye", title: "Suivi du regard : votre visage seulement",
+                       detail: "Option expérimentale, avec votre accord : la caméra avant estime où VOUS regardez. Aucune image n'est gardée ; seuls des nombres de calibration, effaçables.")
             PrivacyRow(icon: "eye.slash", title: "Pas de reconnaissance de personnes",
                        detail: "Nexus ne cherche pas à identifier qui que ce soit. Les personnes ne sont jamais sélectionnables. Évitez de filmer des tiers sans leur accord.")
             PrivacyRow(icon: "exclamationmark.triangle", title: "Résultats indicatifs",
@@ -392,7 +415,7 @@ struct SettingsView: View {
 
     private var versionString: String {
         let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "0.3"
+        let short = info?["CFBundleShortVersionString"] as? String ?? "0.4"
         let build = info?["CFBundleVersion"] as? String ?? "1"
         return "v\(short) (\(build))"
     }
