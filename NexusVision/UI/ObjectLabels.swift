@@ -1,6 +1,6 @@
 //
 //  ObjectLabels.swift
-//  Nexus Vision v0.3
+//  Nexus Vision v0.4
 //
 //  Étiquettes en verre des objets reconnus (« Mug · 86 % »), une seule par objet, posées au-dessus
 //  de la boîte par un placement glouton (`ChipPlanner`) :
@@ -8,8 +8,9 @@
 //   • essaie au-dessus, en dessous, puis dans la boîte ; jamais hors écran ni sous les barres ;
 //   • une étiquette qui chevaucherait une étiquette déjà posée est masquée (fondu), sauf visé / sélectionné.
 //  La taille des étiquettes est estimée (police Dynamic Type courante) : le calcul reste très léger à
-//  la cadence caméra. L'objet visé (main prête à pincer) a une étiquette agrandie avec
-//  « Pincez pour sélectionner ». Couche purement visuelle : aucun toucher.
+//  la cadence caméra. L'objet visé (main prête à pincer ou index pointé) a une étiquette agrandie avec
+//  une consigne adaptée au geste (v0.4 : « Pincez et maintenez », « Maintenez… », « Gardez le doigt pointé »).
+//  Couche purement visuelle : aucun toucher.
 //
 
 import SwiftUI
@@ -35,7 +36,7 @@ struct ObjectLabelsLayer: View {
         let mapper = AspectFillMapper(imageSize: model.mapperImageSize,
                                       viewSize: NSize(width: Double(viewSize.width), height: Double(viewSize.height)))
         let objects = displayedObjects
-        let pinchHint = model.pinchToSelect
+        let hint = Self.hint(mode: model.gestureState.mode, pinch: model.pinchToSelect, point: model.pointToSelect)
         let area = CGRect(x: 8, y: reservedTop,
                           width: max(0, viewSize.width - 16),
                           height: max(0, viewSize.height - reservedTop - reservedBottom))
@@ -43,7 +44,7 @@ struct ObjectLabelsLayer: View {
         let items = objects.map { object in
             ChipPlanner.Item(id: object.id,
                              box: mapper.viewRect(fromNormalized: object.box).cgRect,
-                             size: ChipPlanner.estimatedSize(object, pinchHint: pinchHint, metrics: metrics),
+                             size: ChipPlanner.estimatedSize(object, hint: hint, metrics: metrics),
                              priority: Self.priority(of: object))
         }
         let plan = ChipPlanner.plan(items, in: area)
@@ -52,7 +53,7 @@ struct ObjectLabelsLayer: View {
             Color.clear
             ForEach(objects) { object in
                 let placement = plan[object.id]
-                ObjectChip(object: object, pinchHint: pinchHint)
+                ObjectChip(object: object, hint: hint)
                     .position(placement?.center ?? CGPoint(x: -500, y: -500))
                     .opacity(placement?.visible == true ? 1 : 0)
                     .transition(.opacity)
@@ -72,6 +73,20 @@ struct ObjectLabelsLayer: View {
         return Array(sorted.prefix(Self.maxChips))
     }
 
+    /// Consigne sous le nom de l'objet visé, selon le geste en cours.
+    static func hint(mode: SelectionGestureMode, pinch: Bool, point: Bool) -> ChipHint? {
+        switch mode {
+        case .pinchHolding:
+            return ChipHint(text: "Maintenez…", symbol: "hand.pinch.fill")
+        case .pointing:
+            return ChipHint(text: "Gardez le doigt pointé", symbol: "hand.point.up.left.fill")
+        case .pinchReady, .idle:
+            if pinch { return ChipHint(text: "Pincez et maintenez", symbol: "hand.pinch") }
+            if point { return ChipHint(text: "Pointez du doigt", symbol: "hand.point.up.left") }
+            return nil
+        }
+    }
+
     static func priority(of object: SceneObject) -> Double {
         if object.isSelected { return 200 }
         if object.isHovered { return 100 }
@@ -81,9 +96,15 @@ struct ObjectLabelsLayer: View {
 
 // MARK: - Étiquette
 
+/// Consigne affichée sous le nom de l'objet visé.
+struct ChipHint: Equatable {
+    var text: String
+    var symbol: String
+}
+
 struct ObjectChip: View {
     let object: SceneObject
-    let pinchHint: Bool
+    let hint: ChipHint?
 
     var body: some View {
         let hovered = object.isHovered && !object.isSelected
@@ -106,8 +127,8 @@ struct ObjectChip: View {
                 }
             }
             .font(.hud(hovered ? .subheadline : .caption, weight: .semibold))
-            if hovered && pinchHint {
-                Label("Pincez pour sélectionner", systemImage: "hand.pinch")
+            if hovered, let hint = hint {
+                Label(hint.text, systemImage: hint.symbol)
                     .font(.hud(.caption2, weight: .medium))
                     .foregroundStyle(Theme.cyan)
             }
@@ -189,7 +210,7 @@ enum ChipPlanner {
     }
 
     /// Taille estimée (largeur moyenne d'un caractère ≈ 0,56 × corps, SF semi-gras) + marges.
-    static func estimatedSize(_ object: SceneObject, pinchHint: Bool, metrics: ChipMetrics) -> CGSize {
+    static func estimatedSize(_ object: SceneObject, hint: ChipHint?, metrics: ChipMetrics) -> CGSize {
         let hovered = object.isHovered && !object.isSelected
         let fs = hovered ? metrics.subheadline : metrics.caption
         var w: CGFloat = 0
@@ -207,9 +228,9 @@ enum ChipPlanner {
         }
         w += CGFloat(max(parts - 1, 0)) * 5
         var h = fs * 1.25
-        if hovered && pinchHint {
-            let hint = 24 * metrics.caption2 * 0.54 + metrics.caption2 * 1.3
-            w = max(w, hint)
+        if hovered, let hint = hint {
+            let hintWidth = CGFloat(hint.text.count) * metrics.caption2 * 0.54 + metrics.caption2 * 1.3
+            w = max(w, hintWidth)
             h += metrics.caption2 * 1.25 + 2
         }
         let padX: CGFloat = hovered ? 12 : 9

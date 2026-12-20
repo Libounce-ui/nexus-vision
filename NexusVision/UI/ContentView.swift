@@ -8,6 +8,8 @@
 //  capsule du haut, dock du bas (qui s'enrichit quand un objet est sélectionné), fiche de l'objet,
 //  console repliable, panneaux optionnels (performance, minuteur, apprentissage).
 //  Mises en page : iPad (régulier), iPhone portrait, iPhone paysage (hauteur compacte).
+//  v0.4 : mode Regard (aperçu ARKit, point regardé, calibration, témoin, consentement), sous-titres en direct
+//  (bandeau dans les 3 mises en page, et caméra arrêtée), feuille « Lire le texte » (bouton du dock).
 //
 
 import SwiftUI
@@ -55,6 +57,8 @@ struct MainHUDView: View {
     @State private var showSettings = false
     @State private var showTeach = false
     @State private var confirmDiagnostic = false
+    /// v0.4 — feuille « Lire le texte » (toute l'image), ouverte par le dock.
+    @State private var showReadText = false
     @State private var dragStart: CGPoint?
     @State private var dragCurrent: CGPoint?
     /// Choix de l'utilisateur pour la console (nil : dépliée sur iPad, repliée sur iPhone).
@@ -91,6 +95,16 @@ struct MainHUDView: View {
                 } else {
                     StoppedView(onSettings: { showSettings = true })
                         .transition(.opacity)
+                    // Les sous-titres peuvent tourner caméra coupée : bandeau et témoin restent visibles.
+                    CaptionsSlot(service: model.captions)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                }
+
+                // v0.4 — calibration du regard : plein écran, au-dessus de tout (seulement pendant la calibration).
+                if model.gazeActive {
+                    GazeCalibrationView(gaze: model.gaze)
                 }
             }
             .frame(width: outer.size.width, height: outer.size.height)
@@ -102,6 +116,7 @@ struct MainHUDView: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.86), value: hasTimer)
         .animation(.easeOut(duration: 0.2), value: typingCompact)
         .animation(.easeOut(duration: 0.25), value: model.toastMessage)
+        .animation(.easeInOut(duration: 0.25), value: model.gazeActive)
         .sheet(isPresented: $showSettings) {
             SettingsView()
                 .environmentObject(model)
@@ -110,6 +125,14 @@ struct MainHUDView: View {
         .sheet(isPresented: $showTeach) {
             TeachSheet()
                 .environmentObject(model)
+        }
+        .sheet(isPresented: $showReadText) {
+            DetailSheet(answers: model.answers, mode: .readText)
+                .environmentObject(model)
+        }
+        .sheet(isPresented: $model.showGazeConsent) {
+            GazeConsentSheet(onAccept: { model.acceptGazeConsent() },
+                             onDecline: { model.showGazeConsent = false })
         }
         .alert(DiagnosticTexts.confirmTitle, isPresented: $confirmDiagnostic) {
             Button(DiagnosticTexts.confirmAction) { model.captureDiagnostic() }
@@ -134,6 +157,9 @@ struct MainHUDView: View {
                                       viewSize: geo.size,
                                       reservedTop: safeInsets.top + (isShort ? 8 : 58),
                                       reservedBottom: safeInsets.bottom + (isShort ? 8 : 70))
+                    if model.gazeActive {
+                        GazeOverlayView(gaze: model.gaze)
+                    }
                 }
             }
             .onAppear { model.viewportChanged(geo.size) }
@@ -152,6 +178,9 @@ struct MainHUDView: View {
         } else if model.isDemo {
             // Mode démo : aucun aperçu caméra, fond simulé clairement signalé.
             DemoBackdrop()
+        } else if model.gazeActive {
+            // Mode Regard : l'aperçu vient de la session ARKit (caméra arrière).
+            GazePreviewView(session: model.gaze.source.session)
         } else {
             CameraPreviewView(camera: model.camera)
         }
@@ -202,6 +231,7 @@ struct MainHUDView: View {
                     console(maxLines: 4, showChips: true)
                         .frame(width: 400)
                 }
+                CaptionsSlot(service: model.captions, maxWidth: 820)
                 dock(axis: .horizontal, compact: false)
             }
         }
@@ -221,6 +251,7 @@ struct MainHUDView: View {
             }
             console(maxLines: consoleFocused ? 2 : 3, showChips: !consoleFocused)
             if !typingCompact {
+                CaptionsSlot(service: model.captions, compact: true)
                 dock(axis: .horizontal, compact: true)
             }
         }
@@ -246,6 +277,7 @@ struct MainHUDView: View {
 
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
+                CaptionsSlot(service: model.captions, compact: true, maxWidth: 420, bottomPadding: 8)
                 console(maxLines: consoleFocused ? 1 : 2, showChips: !consoleFocused)
                     .frame(maxWidth: 330)
             }
@@ -261,6 +293,12 @@ struct MainHUDView: View {
     /// Apprentissage en cours et minuteur, sous la capsule.
     @ViewBuilder
     private var floatingStatus: some View {
+        // v0.4 — témoin obligatoire tant que la caméra avant suit le regard.
+        if model.gazeActive {
+            GazeStatusBadge(gaze: model.gaze,
+                            onStop: { model.toggleGazeMode() },
+                            onCalibrate: { model.gaze.calibrate() })
+        }
         if let teaching = model.teaching {
             TeachingHUD(state: teaching) { model.cancelTeaching() }
         }
@@ -281,7 +319,8 @@ struct MainHUDView: View {
                     compact: compact,
                     onDiagnostic: { confirmDiagnostic = true },
                     onSettings: { showSettings = true },
-                    onTeach: { showTeach = true })
+                    onTeach: { showTeach = true },
+                    onReadText: { showReadText = true })
     }
 
     private var toastLayer: some View {
@@ -368,8 +407,27 @@ struct MainHUDView: View {
             .accessibilityElement()
             .accessibilityLabel(imageAccessibilityLabel)
             .accessibilityValue(imageAccessibilityValue)
-            .accessibilityHint("Touchez un objet pour le sélectionner, glissez pour l'encadrer, ou pincez-le devant la caméra.")
+            .accessibilityHint("Touchez un objet pour le sélectionner, glissez pour l'encadrer, ou, devant la caméra, pincez-le en maintenant les doigts joints ou pointez-le du doigt.")
             .accessibilityAddTraits(.allowsDirectInteraction)
+    }
+}
+
+// MARK: - Emplacement des sous-titres
+
+/// Bandeau des sous-titres seulement quand ils sont actifs : aucun espace réservé dans les piles sinon
+/// (la mise en page sans sous-titres, mode démo compris, reste celle de la v0.3).
+struct CaptionsSlot: View {
+    @ObservedObject var service: CaptionService
+    var compact: Bool = false
+    var maxWidth: CGFloat = 820
+    var bottomPadding: CGFloat = 0
+
+    var body: some View {
+        if service.isPresented {
+            CaptionsOverlay(service: service, compact: compact, maxWidth: maxWidth)
+                .padding(.bottom, bottomPadding)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
     }
 }
 

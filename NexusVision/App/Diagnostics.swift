@@ -41,6 +41,22 @@ struct DiagnosticReport: Codable {
     var perf: PerfSnapshot?
     /// Nombre d'objets appris (aucun vecteur dans le rapport).
     var taughtObjectCount: Int = 0
+    // v0.4 — suivi du regard (état seulement : jamais de donnée du visage ni de point regardé).
+    var gaze: DiagnosticGaze?
+}
+
+/// v0.4 — état du suivi du regard (aucune donnée du visage).
+struct DiagnosticGaze: Codable {
+    var active: Bool
+    var mode: String
+    var state: String
+    var confidence: Double
+    var needsCalibration: Bool
+    var calibrationQuality: String?
+    var depthStatus: String
+    var forwarded: Int
+    var skipped: Int
+    var conversionMs: Double
 }
 
 /// État de la reconnaissance en vocabulaire ouvert (aucun vecteur).
@@ -74,6 +90,9 @@ struct DiagnosticPinch: Codable {
     var readiness: Double
     var aimPoint: NPoint?
     var hoveredObjectID: Int?
+    /// v0.4 — geste en cours (`idle`, `pinchReady`, `pinchHolding`, `pointing`) et progression 0…1.
+    var mode: String? = nil
+    var progress: Double? = nil
 }
 
 struct DiagnosticDevice: Codable {

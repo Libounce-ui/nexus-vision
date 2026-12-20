@@ -7,6 +7,11 @@
 //  (SceneCoordinator : vocabulaire ouvert SigLIP 2, sélection, ré-identification, contour SAM 2,
 //  apprentissage), la mémoire de contexte (5 s, RAM), l'ordonnanceur de performance, le minuteur
 //  et l'Assistant.
+//  v0.4 (sélection) : gestes mains-libres par `SelectionGestureEngine` (NexusCore) — pincement MAINTENU
+//  0,35 s et index pointé 0,8 s ; un geste sur une zone vide ne remplace plus la sélection.
+//  v0.4 (modules) : `answers` (lecture de texte + IA Apple locale + questions), `gaze` (suivi du regard ARKit,
+//  remplace CameraService quand il est actif), `captions` (sous-titres en direct). Un seul usage du micro à
+//  la fois : dictée d'une question ↔ sous-titres. Voir docs/v04/integration.md.
 //  Tout est local. Sont persistés : le consentement et les réglages (UserDefaults), les objets appris
 //  (vecteurs seulement, Application Support) et les captures diagnostic demandées explicitement.
 //
@@ -20,6 +25,7 @@ import SwiftUI
 import AVFoundation
 import UIKit
 import QuartzCore
+import Combine
 import NexusCore
 
 // MARK: - Ligne de la console
@@ -46,6 +52,8 @@ struct PinchFeedback: Equatable {
     let point: NPoint
     let found: Bool
     let date: Date
+    /// v0.4 — légende courte sous l'anneau (« Rien ici · sélection gardée »), nil sinon.
+    var caption: String? = nil
 }
 
 // MARK: - Porte d'entrée des images (thread-safe)
@@ -134,7 +142,17 @@ final class AppModel: ObservableObject {
         didSet { defaults.set(showSkeleton, forKey: Keys.skeleton) }
     }
     @Published var pinchToSelect: Bool = true {
-        didSet { defaults.set(pinchToSelect, forKey: Keys.pinch) }
+        didSet {
+            defaults.set(pinchToSelect, forKey: Keys.pinch)
+            applyGestureSettings()
+        }
+    }
+    /// v0.4 — sélection en pointant l'index (rayon + maintien 0,8 s).
+    @Published var pointToSelect: Bool = true {
+        didSet {
+            defaults.set(pointToSelect, forKey: Keys.point)
+            applyGestureSettings()
+        }
     }
     @Published var speakReplies: Bool = false {
         didSet {
@@ -178,6 +196,7 @@ final class AppModel: ObservableObject {
         didSet {
             defaults.set(highResolution, forKey: Keys.highRes)
             if highResolution != oldValue { applyHighResolution() }
+            gaze.source.outputLongSide = highResolution ? 1920 : 1280
         }
     }
 
@@ -191,8 +210,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var hoveredObjectID: Int?
     /// Main la plus prête à pincer, 0…1 (pas de 0,05).
     @Published private(set) var pinchReadiness: Double = 0
-    /// Point visé (milieu pouce-index) par la main prête.
+    /// Point visé : milieu pouce-index de la main prête, ou point visé par le doigt pointé.
     @Published private(set) var aimPoint: NPoint?
+    /// v0.4 — geste de sélection en cours (pincement maintenu, pointage : rayon, jauge, objet visé).
+    @Published private(set) var gestureState: SelectionGestureState = .idle
     /// Temps par étage, niveau de charge et conseils.
     @Published private(set) var perf: PerfSnapshot = AppModel.emptyPerfSnapshot()
     /// « SigLIP 2 · 1 312 objets · SAM 2 ».
@@ -264,6 +285,13 @@ final class AppModel: ObservableObject {
     /// Fichiers à partager (feuille de partage) après une capture.
     @Published var diagnosticShare: DiagnosticShare?
 
+    // Suivi du regard (v0.4)
+
+    /// Vrai pendant le mode Regard : l'aperçu ARKit remplace l'aperçu caméra, superposition du regard.
+    @Published private(set) var gazeActive = false
+    /// Feuille de consentement du suivi du regard.
+    @Published var showGazeConsent = false
+
     var hasSelection: Bool { currentSelectionID != nil }
     var motionAvailable: Bool { motion.isAvailable || isDemo }
     var isPhotoMode: Bool { stillImage != nil }
@@ -288,7 +316,15 @@ final class AppModel: ObservableObject {
     private let handEngine: HandTrackingEngine
     private let assistant: Assistant
     private let coordinator: SceneCoordinator
+    /// v0.4 — Analyse détaillée, lecture de texte et questions (IA Apple locale). Observé par DetailSheet.
+    let answers: AnswerService
+    /// v0.4 — suivi du regard (ARKit monde + visage). Remplace CameraService quand il est actif.
+    let gaze: GazeService
+    /// v0.4 — sous-titres en direct (micro, sur l'appareil, texte en RAM seulement).
+    let captions: CaptionService
     private let objectTracker = ObjectTracker()
+    /// v0.4 — pincement maintenu et pointage du doigt (NexusCore, testé).
+    private let gestureEngine = SelectionGestureEngine()
     /// Horloge du suivi en mode photo (voir `objectTracker.update`).
     private var stillTrackerClock: Double = 0
     private var context = ContextBuffer(window: 5.0, capacity: 150)
@@ -325,6 +361,8 @@ final class AppModel: ObservableObject {
     private var fpsWindow: [(frames: Int, dt: Double)] = []
     private var tickTimer: Timer?
     private var thermalObserver: NSObjectProtocol?
+    /// v0.4 — écran gardé allumé pendant les sous-titres.
+    private var captionsIdleCancellable: AnyCancellable?
 
     // Reconnaissance (v0.3)
 
@@ -335,14 +373,6 @@ final class AppModel: ObservableObject {
     private var currentLoadLevel: LoadLevel = .full
     private var lastEmbeddingKeys: [Int] = []
     private var lastEmbeddingSentAt: Double = 0
-
-    // Pincement (v0.3)
-
-    /// Images consécutives où la main est « prête » (secours si le geste « pincer » n'est pas reconnu).
-    private var readyFrames: [Int: Int] = [:]
-    /// Mains qui ont déjà déclenché un pincement (réarmées quand les doigts s'écartent).
-    private var firedPinchHands: Set<Int> = []
-    private var lastPinchAt: Double = -10
 
     /// Résultat d'analyse indépendant de la source (caméra, photo, démo).
     private struct FrameInput {
@@ -411,6 +441,7 @@ final class AppModel: ObservableObject {
         static let rate = "nexus.analysisRate"
         static let skeleton = "nexus.showSkeleton"
         static let pinch = "nexus.pinchToSelect"
+        static let point = "nexus.pointToSelect"
         static let voice = "nexus.speakReplies"
         static let diagnostics = "nexus.showDiagnostics"
         static let showAll = "nexus.showAllDetections"
@@ -434,6 +465,9 @@ final class AppModel: ObservableObject {
         handEngine = HandTrackingEngine()
         assistant = Assistant()
         coordinator = SceneCoordinator()
+        answers = AnswerService()
+        gaze = GazeService()
+        captions = CaptionService()
         synthesizer = AVSpeechSynthesizer()
         lightHaptic = UIImpactFeedbackGenerator(style: .light)
         softHaptic = UIImpactFeedbackGenerator(style: .soft)
@@ -445,6 +479,7 @@ final class AppModel: ObservableObject {
         analysisRate = [10.0, 15.0, 30.0].contains(storedRate) ? storedRate : 15
         showSkeleton = (d.object(forKey: Keys.skeleton) as? Bool) ?? true
         pinchToSelect = (d.object(forKey: Keys.pinch) as? Bool) ?? true
+        pointToSelect = (d.object(forKey: Keys.point) as? Bool) ?? true
         speakReplies = (d.object(forKey: Keys.voice) as? Bool) ?? false
         showDiagnostics = (d.object(forKey: Keys.diagnostics) as? Bool) ?? true
         showAllDetections = (d.object(forKey: Keys.showAll) as? Bool) ?? true
@@ -466,9 +501,19 @@ final class AppModel: ObservableObject {
         camera.highResolution = highResolution
         handEngine.handView = .egocentric
         handEngine.swapHandedness = swapHandedness
+        applyGestureSettings()
         camera.onFrame = Self.makeFrameHandler(vision: vision, gate: gate)
         vision.onResult = Self.makeResultHandler(owner: self)
         vision.onImageSize = Self.makeImageSizeHandler(owner: self)
+        // v0.4 : en mode Regard, ARKit réinjecte ses images dans le MÊME gestionnaire (FrameGate + VisionProcessor).
+        gaze.source.onFrame = camera.onFrame
+        gaze.source.outputLongSide = highResolution ? 1920 : 1280
+        gaze.onSelect = { [weak self] point, trackID in
+            self?.selectGazeTarget(point: point, trackID: trackID)
+        }
+        gaze.onRunningChanged = { [weak self] running in
+            self?.gazeRunningChanged(running)
+        }
 
         // Scène : les demandes de segmentation et de suivi Vision passent par le modèle (démo comprise).
         coordinator.showPeople = showPeople
@@ -482,6 +527,31 @@ final class AppModel: ObservableObject {
         coordinator.stopVisionTracking = { [weak self] in
             guard let self = self, !self.isDemo else { return }
             self.vision.clearSelection()
+        }
+
+        // v0.4 — lecture de texte (OCR) et voix pour l'analyse détaillée.
+        answers.textSource = { [weak self] box, completion in
+            guard let self = self else { return }
+            guard !self.isDemo else {
+                completion(.failed("Mode démo : pas d'image réelle à lire."))
+                return
+            }
+            // Caméra avant : image en miroir → le texte est remis à l'endroit avant lecture.
+            let mirrored = !self.isPhotoMode && !self.gazeActive && self.cameraPosition == .front
+            self.vision.requestTextRecognition(box: box, mirrored: mirrored, completion: completion)
+        }
+        answers.speak = { [weak self] text in self?.speak(text) }
+        answers.stopSpeaking = { [weak self] in self?.synthesizer.stopSpeaking(at: .immediate) }
+
+        // v0.4 — un seul usage du micro à la fois : la dictée d'une question met les sous-titres en pause,
+        // l'ouverture des sous-titres annule une dictée en cours.
+        captions.onWillStartMicrophone = { [weak self] in self?.answers.dictation.cancel() }
+        answers.dictation.onWillStart = { [weak self] in
+            self?.captions.pause(reason: "Pause pendant la dictée d'une question")
+        }
+        // Résumé de réunion par l'IA locale (bouton « Résumer » du panneau des sous-titres).
+        captions.summarize = { [weak self] text in
+            await self?.answers.summarizeTranscript(text)
         }
 
         // Ces rappels arrivent déjà sur le main thread.
@@ -521,13 +591,25 @@ final class AppModel: ObservableObject {
         if let image = Self.launchImage(arguments: args) {
             // Image demandée au lancement : pas de caméra, donc pas de consentement (non mémorisé).
             analyzePhoto(image)
-        } else if args.contains(Self.demoLaunchArgument) {
+        } else if args.contains(Self.demoLaunchArgument) || args.contains(CaptionService.demoLaunchArgument) {
             // Démo demandée au lancement : pas de caméra, donc pas de consentement (non mémorisé).
             startDemo()
         } else if phase == .stopped {
             // Consentement déjà donné : on démarre directement.
             start()
         }
+        // Sous-titres simulés (CI, `-NexusCaptionsDemo`) : impliquent la démo caméra pour que le HUD soit visible.
+        if args.contains(CaptionService.demoLaunchArgument) {
+            captions.startDemo()
+        }
+
+        // Écran gardé allumé tant que les sous-titres écoutent (publié sur le main thread par un service @MainActor).
+        captionsIdleCancellable = captions.$isListening
+            .removeDuplicates()
+            .sink { [weak self] listening in
+                // `@Published` émet AVANT l'affectation : on passe la nouvelle valeur.
+                MainActor.assumeIsolated { _ = self?.refreshIdleTimer(captionsListening: listening) }
+            }
 
         if let point = selectPoint {
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
@@ -736,6 +818,8 @@ final class AppModel: ObservableObject {
         resumeOnActive = false
         haltCapture()
         if isDemo || isPhotoMode {
+            // Sous-titres simulés : terminés avec la démo (les vrais sous-titres restent indépendants de la caméra).
+            if isDemo && captions.isSimulation { captions.stop() }
             let wasDemo = isDemo
             if isDemo { leaveDemo() }
             if isPhotoMode { leavePhoto() }
@@ -759,6 +843,9 @@ final class AppModel: ObservableObject {
         demoObjectBox = nil
         demoBottleBox = nil
         camera.stop()
+        // v0.4 : le mode Regard s'arrête avec la capture (caméras avant et arrière coupées).
+        gaze.stop()
+        gazeActive = false
         motion.stop()
         resetPerception()
         context.purge()
@@ -766,7 +853,7 @@ final class AppModel: ObservableObject {
         cameraFPS = 0
         analysisFPS = 0
         cameraRunning = false
-        UIApplication.shared.isIdleTimerDisabled = false
+        UIApplication.shared.isIdleTimerDisabled = captions.isListening
     }
 
     private func resetPerception() {
@@ -780,8 +867,8 @@ final class AppModel: ObservableObject {
         if !objectTracks.isEmpty { objectTracks = [] }
         hands = []
         pointerReticle = nil
-        readyFrames = [:]
-        firedPinchHands = []
+        gestureEngine.reset()
+        setIfChanged(\.gestureState, .idle)
         lastEmbeddingKeys = []
         lastEmbeddingSentAt = 0
         demoSegmentationRequests = []
@@ -825,6 +912,8 @@ final class AppModel: ObservableObject {
             hands = []
             pointerReticle = nil
             analysisFPS = 0
+            gestureEngine.reset()
+            setIfChanged(\.gestureState, .idle)
             setIfChanged(\.pinchReadiness, 0)
             setIfChanged(\.aimPoint, nil)
             setIfChanged(\.hoveredObjectID, nil)
@@ -839,6 +928,10 @@ final class AppModel: ObservableObject {
         }
         guard !isPhotoMode else {
             appendLine(.system, "Mode photo : aucune caméra à changer.")
+            return
+        }
+        guard !gazeActive else {
+            appendLine(.system, "Mode Regard : la caméra arrière est utilisée. Arrêtez le suivi du regard pour changer de caméra.")
             return
         }
         if isConfigured {
@@ -886,8 +979,123 @@ final class AppModel: ObservableObject {
 
     func clearSelection() {
         coordinator.clearSelection()
+        // Le même objet pourra être re-sélectionné du regard.
+        gaze.selectionCleared()
         publishSelection()
         publishScene()
+    }
+
+    // MARK: - v0.4 Suivi du regard
+
+    /// Bouton « œil » : active / arrête le mode Regard. Consentement au premier lancement.
+    func toggleGazeMode() {
+        if gaze.isActive || gazeActive {
+            stopGazeMode()
+            return
+        }
+        guard GazeService.isSupported else {
+            appendLine(.system, "Suivi du regard impossible sur cet appareil (caméra TrueDepth et suivi simultané requis).")
+            showToast("Suivi du regard non pris en charge")
+            return
+        }
+        guard !isDemo, !isPhotoMode, phase == .running, isCapturing else {
+            appendLine(.system, "Lancez d'abord la caméra pour suivre le regard.")
+            showToast("Lancez d'abord la caméra")
+            return
+        }
+        guard gaze.hasConsent else {
+            showGazeConsent = true
+            return
+        }
+        startGazeMode()
+    }
+
+    /// Depuis les réglages : la feuille de consentement est portée par l'écran principal → après fermeture.
+    func toggleGazeModeAfterDismiss() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+            MainActor.assumeIsolated { _ = self?.toggleGazeMode() }
+        }
+    }
+
+    /// Calibration demandée depuis les réglages : lancée une fois la feuille fermée (cibles plein écran).
+    func calibrateGazeAfterDismiss() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+            MainActor.assumeIsolated { _ = self?.gaze.calibrate() }
+        }
+    }
+
+    /// Consentement accepté dans GazeConsentSheet.
+    func acceptGazeConsent() {
+        gaze.giveConsent()
+        showGazeConsent = false
+        startGazeMode()
+    }
+
+    /// Retire l'autorisation (réglages) : arrêt du mode Regard, calibrations effacées.
+    func revokeGazeConsent() {
+        stopGazeMode()
+        gaze.revokeConsent()
+    }
+
+    private func startGazeMode() {
+        guard !gaze.isActive, !isDemo, !isPhotoMode, phase == .running, isCapturing else { return }
+        // Une seule session peut tenir la caméra arrière : AVFoundation s'arrête, ARKit prend le relais.
+        camera.stop()
+        if cameraPosition == .front {
+            if isConfigured { camera.switchCamera() }
+            cameraPosition = .back
+        }
+        vision.mirrorsChirality = false
+        resetPerception()
+        applyHandView()                                    // caméra arrière → vue égocentrique
+        gaze.source.onFrame = camera.onFrame
+        gaze.source.outputLongSide = highResolution ? 1920 : 1280
+        if gaze.start() {
+            gazeActive = true
+            appendLine(.system, "Suivi du regard activé : caméra avant (votre visage) + caméra arrière, tout reste sur l'appareil.")
+        } else {
+            camera.start()
+            if let message = gaze.errorMessage { appendLine(.system, message) }
+        }
+    }
+
+    private func stopGazeMode() {
+        guard gaze.isActive || gazeActive else { return }
+        gaze.stop()
+        gazeActive = false
+        resetPerception()
+        if phase == .running && isCapturing && !isDemo && !isPhotoMode {
+            camera.start()
+        }
+        appendLine(.system, "Suivi du regard arrêté.")
+    }
+
+    /// Images ARKit reçues ou non. Échec ARKit (erreur, refus) pendant la capture : retour à la caméra classique.
+    private func gazeRunningChanged(_ running: Bool) {
+        cameraRunningChanged(running)
+        if !running && !gaze.isActive && gazeActive {
+            gazeActive = false
+            if phase == .running && isCapturing && UIApplication.shared.applicationState != .background {
+                resetPerception()
+                camera.start()
+                if let message = gaze.errorMessage { appendLine(.system, message) }
+            }
+        }
+    }
+
+    /// Sélection par le regard : la piste regardée (repli : l'objet sous le point regardé).
+    private func selectGazeTarget(point: NPoint, trackID: Int) {
+        guard phase == .running, isCapturing, analysisEnabled else { return }
+        let target = SceneGeometry.clamp(point)
+        let outcome = coordinator.select(trackID: trackID, point: target, negatives: [], now: Self.now())
+        if outcome == .track {
+            lightHaptic.impactOccurred()
+            showPinchFeedback(at: target, found: true)
+            publishSelection()
+            publishScene()
+        } else {
+            selectAt(normalized: target)
+        }
     }
 
     /// Envoie une demande texte à l'Assistant et exécute l'effet renvoyé.
@@ -1075,6 +1283,9 @@ final class AppModel: ObservableObject {
         context.purge()
         contextCount = 0
         synthesizer.stopSpeaking(at: .immediate)
+        // Sous-titres : micro coupé et texte effacé (rien ne survit hors de l'écran). Le regard et l'analyse
+        // détaillée se purgent eux-mêmes (notification d'arrière-plan) ; `haltCapture` arrête aussi le regard.
+        captions.purgeForBackground()
     }
 
     private func becomeActive() {
@@ -1180,12 +1391,10 @@ final class AppModel: ObservableObject {
                                         embeddings: r.embeddings, segmentation: r.segmentation,
                                         visionTracking: r.tracking, now: t)
 
-        // Pincement : main la plus prête, objet visé, déclenchement.
-        updateHover(hands: update.hands)
-        for event in update.events {
-            handleHandEvent(event, now: t)
-        }
-        checkReadinessPinch(update.hands, now: t)
+        // Gestes de sélection (v0.4) : pincement MAINTENU ou index pointé, objet visé, déclenchement.
+        // Les évènements bruts `pinchBegan` du suivi des mains ne sélectionnent plus rien (voir docs/v04/selection.md).
+        // Horloge : celle des images (en mode photo, l'horloge du suivi, 1/15 s par passe).
+        updateGestures(hands: update.hands, gestureTime: isPhotoMode ? trackTime : r.captureTime, now: t)
 
         handleSceneEvents(events)
         sendEmbeddingRequests(now: t, receivedOutputs: !r.embeddings.isEmpty)
@@ -1242,7 +1451,10 @@ final class AppModel: ObservableObject {
 
     private func publishScene() {
         let objects = coordinator.sceneObjects(hovered: hoveredObjectID)
-        if sceneObjects != objects { sceneObjects = objects }
+        if sceneObjects != objects {
+            sceneObjects = objects
+            gaze.updateObjects(objects)                    // cibles du regard (léger : boîtes seulement)
+        }
         setIfChanged(\.teaching, coordinator.teachingState)
     }
 
@@ -1359,80 +1571,115 @@ final class AppModel: ObservableObject {
         SceneGeometry.mapContour(points, from: a, to: b)
     }
 
-    // MARK: Pincement
+    // MARK: Gestes de sélection (v0.4)
 
-    /// Main la plus prête à pincer, point visé et objet visé (publiés à chaque image).
-    private func updateHover(hands: [TrackedHand]) {
-        var state = coordinator.hover(hands: hands)
-        if isDemo, let bottle = confirmedTracks.first(where: { $0.detection.label == "bottle" }) {
+    /// Réglages « Pincer » / « Pointer » → moteur de gestes.
+    private func applyGestureSettings() {
+        var config = gestureEngine.config
+        config.pinchEnabled = pinchToSelect
+        config.pointEnabled = pointToSelect
+        gestureEngine.config = config
+        if !pinchToSelect && !pointToSelect {
+            setIfChanged(\.gestureState, .idle)
+            setIfChanged(\.hoveredObjectID, nil)
+            setIfChanged(\.aimPoint, nil)
+        }
+    }
+
+    /// Pincement maintenu (0,35 s) ou index pointé (0,8 s) : état affiché à chaque image, action quand le
+    /// geste aboutit. `gestureTime` : horloge des images ; `now` : horloge de la scène.
+    private func updateGestures(hands: [TrackedHand], gestureTime: Double, now t: Double) {
+        var state = SelectionGestureState.idle
+        var action: SelectionGestureAction?
+        if pinchToSelect || pointToSelect {
+            let aspect = mapperImageSize.height > 0 ? mapperImageSize.width / mapperImageSize.height : 1
+            let result = gestureEngine.update(hands: hands, tracks: coordinator.selectableTracks,
+                                              selectedTrackID: coordinator.selection?.trackID,
+                                              aspect: aspect, now: gestureTime)
+            state = result.state
+            action = result.action
+        }
+        state.readiness = (state.readiness * 20).rounded() / 20
+        state.progress = (state.progress * 20).rounded() / 20
+        if isDemo, state.hoveredTrackID == nil || state.hoveredTrackID == coordinator.selection?.trackID,
+           let bottle = confirmedTracks.first(where: { $0.detection.label == "bottle" }) {
             // Démo : la bouteille est « visée » pour montrer l'état survolé.
-            state.hoveredID = bottle.id
+            state.hoveredTrackID = bottle.id
             state.readiness = max(state.readiness, 0.6)
         }
-        setIfChanged(\.pinchReadiness, (state.readiness * 20).rounded() / 20)
+
+        // Petit retour au début d'un maintien de pincement (le « clic » vient quand il aboutit).
+        if state.mode == .pinchHolding && gestureState.mode != .pinchHolding {
+            softHaptic.impactOccurred(intensity: 0.4)
+        }
+        setIfChanged(\.gestureState, state)
+        setIfChanged(\.pinchReadiness, state.readiness)
         setIfChanged(\.aimPoint, state.aim)
-        setIfChanged(\.hoveredObjectID, pinchToSelect ? state.hoveredID : nil)
-    }
+        setIfChanged(\.hoveredObjectID, (pinchToSelect || pointToSelect) ? state.hoveredTrackID : nil)
 
-    private func handleHandEvent(_ event: HandEvent, now t: Double) {
-        switch event {
-        case .pinchBegan(let handID, let at):
-            lightHaptic.impactOccurred(intensity: 0.7)
-            firedPinchHands.insert(handID)
-            if pinchToSelect {
-                handlePinch(handID: handID, at: at, now: t)
-            }
-        case .pinchEnded:
-            break
+        if let action {
+            handleGestureAction(action, now: t)
         }
     }
 
-    /// Secours : doigts joints sur 2 images (même si le geste « pincer » n'est pas reconnu) → pincement.
-    /// Réarmé quand les doigts s'écartent nettement.
-    private func checkReadinessPinch(_ hands: [TrackedHand], now t: Double) {
-        let ids = Set(hands.map { $0.id })
-        readyFrames = readyFrames.filter { ids.contains($0.key) }
-        firedPinchHands = firedPinchHands.intersection(ids)
-        guard pinchToSelect else { return }
-        for h in hands {
-            let r = PinchTargeter.readiness(h.pose)
-            if r >= 0.85 && h.gesture != .fist && h.gesture != .openPalm {
-                readyFrames[h.id, default: 0] += 1
+    /// Geste abouti. La sélection n'est remplacée que par un AUTRE objet désigné ; un pincement sur une zone
+    /// vide ne touche pas à la sélection en cours (retour « Rien ici » seulement).
+    private func handleGestureAction(_ action: SelectionGestureAction, now t: Double) {
+        guard phase == .running, isCapturing, analysisEnabled else { return }
+        // Regard + pincer (v0.4) : le pincement MAINTENU confirme l'objet regardé (le pointage garde son rôle).
+        if gazeActive && gaze.selectionMode == .lookAndConfirm {
+            switch action {
+            case .selectTrack(_, _, _, false), .nothingHere:
+                if gaze.confirmSelection() { return }
+            default:
+                break
+            }
+        }
+        switch action {
+        case .selectTrack(let trackID, let point, let handID, let byPointing):
+            let hand = hands.first { $0.id == handID }
+            var negatives: [NPoint] = []
+            if let h = hand {
+                var finger: [NPoint] = []
+                if byPointing {
+                    // Doigt pointé posé sur l'objet : le bout de l'index ne doit pas entrer dans le masque.
+                    if let tip = h.pose[.indexTip] { finger.append(tip) }
+                    if let dip = h.pose[.indexDIP] { finger.append(dip) }
+                }
+                negatives = Array((finger + PinchTargeter.negativePoints(h.pose)).prefix(8))
+            }
+            let outcome = coordinator.select(trackID: trackID, point: byPointing ? nil : point,
+                                             negatives: negatives, now: t)
+            if outcome == .track {
+                lightHaptic.impactOccurred()
+                showPinchFeedback(at: point, found: true)
             } else {
-                readyFrames[h.id] = 0
-                if r < 0.5 { firedPinchHands.remove(h.id) }
+                showPinchFeedback(at: point, found: false, caption: "Objet perdu")
             }
-            if (readyFrames[h.id] ?? 0) >= 2 && !firedPinchHands.contains(h.id) {
-                firedPinchHands.insert(h.id)
-                guard let point = PinchTargeter.aimPoint(h.pose) ?? h.pointer else { continue }
-                lightHaptic.impactOccurred(intensity: 0.7)
-                handlePinch(handID: h.id, at: point, now: t)
+
+        case .nothingHere(let point, let handID):
+            if coordinator.selection != nil {
+                // Sélection verrouillée : rien ne change.
+                showPinchFeedback(at: point, found: false, caption: "Rien ici · sélection gardée")
+                softHaptic.impactOccurred(intensity: 0.5)
+                return
             }
+            // Aucune sélection : masque sous le point (articulations de la main en points négatifs).
+            let target = SceneGeometry.clamp(point)
+            let negatives = hands.first(where: { $0.id == handID }).map { PinchTargeter.negativePoints($0.pose) } ?? []
+            let regions = hands.map { HandRegion(pose: $0.pose) }
+            let outcome = coordinator.select(point: target, hands: regions, negatives: negatives, now: t)
+            if outcome == .track { lightHaptic.impactOccurred() }
+            showPinchFeedback(at: target, found: outcome != .ignored)
         }
     }
 
-    /// Pincer sélectionne l'objet visé (mains exclues) ; sans piste, segmentation sous le point avec les
-    /// articulations de la main comme points négatifs. Retour visuel dans tous les cas.
-    private func handlePinch(handID: Int, at p: NPoint, now t: Double) {
-        guard phase == .running, isCapturing, analysisEnabled, pinchToSelect else { return }
-        guard t - lastPinchAt > 0.8 else { return }
-        lastPinchAt = t
-        let hand = hands.first { $0.id == handID }
-        var point = SceneGeometry.clamp(p)
-        if let h = hand, let aim = PinchTargeter.aimPoint(h.pose) {
-            point = SceneGeometry.clamp(aim)
-        }
-        let negatives = hand.map { PinchTargeter.negativePoints($0.pose) } ?? []
-        let regions = hands.map { HandRegion(pose: $0.pose) }
-        let outcome = coordinator.select(point: point, hands: regions, negatives: negatives, now: t)
-        showPinchFeedback(at: point, found: outcome == .track)
-    }
-
-    private func showPinchFeedback(at point: NPoint, found: Bool) {
+    private func showPinchFeedback(at point: NPoint, found: Bool, caption: String? = nil) {
         pinchFeedbackCounter += 1
         let id = pinchFeedbackCounter
-        pinchFeedback = PinchFeedback(id: id, point: point, found: found, date: Date())
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
+        pinchFeedback = PinchFeedback(id: id, point: point, found: found, date: Date(), caption: caption)
+        let duration = caption == nil ? 0.9 : 1.6
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
             MainActor.assumeIsolated { _ = self?.clearPinchFeedback(id: id) }
         }
     }
@@ -1542,8 +1789,9 @@ final class AppModel: ObservableObject {
                 segmentation = true
             } else if hasSelection || teaching != nil {
                 // Ce que l'utilisateur vient de demander passe toujours, même en charge minimale :
-                // la file de la scène sert la sélection en premier.
-                embeddings = max(embeddings, 1)
+                // la file de la scène sert la sélection en premier ; v0.4 : 2 recadrages (serré + large)
+                // tant que son nom n'est pas confirmé.
+                embeddings = max(embeddings, coordinator.selectionNeedsEmbeddings ? 2 : 1)
             }
             if vision.detectorInterval != interval { vision.detectorInterval = interval }
             if vision.maxEmbeddingsPerFrame != embeddings { vision.maxEmbeddingsPerFrame = embeddings }
@@ -1693,9 +1941,17 @@ final class AppModel: ObservableObject {
 
     private func cameraRunningChanged(_ running: Bool) {
         // Jamais de témoin « CAMÉRA ACTIVE » en démo ou en mode photo : aucune caméra n'y tourne.
-        let effective = running && isCapturing && !isDemo && !isPhotoMode
+        // v0.4 : en mode Regard, la caméra est tenue par ARKit (l'arrêt d'AVFoundation peut arriver après).
+        let source = running || (gazeActive && gaze.isRunning)
+        let effective = source && isCapturing && !isDemo && !isPhotoMode
         if cameraRunning != effective { cameraRunning = effective }
-        UIApplication.shared.isIdleTimerDisabled = effective || (isDemo && isCapturing)
+        refreshIdleTimer()
+    }
+
+    /// Écran allumé : caméra active, démo en cours ou sous-titres à l'écoute.
+    private func refreshIdleTimer(captionsListening: Bool? = nil) {
+        let listening = captionsListening ?? captions.isListening
+        UIApplication.shared.isIdleTimerDisabled = cameraRunning || (isDemo && isCapturing) || listening
     }
 
     private func cameraPositionChanged(_ position: CameraService.Position) {
@@ -1880,6 +2136,7 @@ final class AppModel: ObservableObject {
         if isDemo { return "demo" }
         if isPhotoMode { return "photo" }
         if !isCapturing { return "arret" }
+        if gazeActive { return "regard-arkit" }
         return cameraPosition == .back ? "camera-arriere" : "camera-avant"
     }
 
@@ -2002,7 +2259,19 @@ final class AppModel: ObservableObject {
                                                 detectorInterval: isDemo ? nil : vision.detectorInterval,
                                                 maxEmbeddingsPerFrame: isDemo ? nil : vision.maxEmbeddingsPerFrame)
 
-        let pinch = DiagnosticPinch(readiness: pinchReadiness, aimPoint: aimPoint, hoveredObjectID: hoveredObjectID)
+        var pinch = DiagnosticPinch(readiness: pinchReadiness, aimPoint: aimPoint, hoveredObjectID: hoveredObjectID)
+        pinch.mode = gestureState.mode.rawValue
+        pinch.progress = gestureState.progress
+
+        // v0.4 — état du regard seulement (jamais de donnée du visage ni de point regardé).
+        var gazeReport: DiagnosticGaze?
+        if gazeActive || gaze.isActive {
+            gazeReport = DiagnosticGaze(active: gaze.isActive, mode: gaze.mode.rawValue, state: gaze.state.rawValue,
+                                        confidence: gaze.confidence, needsCalibration: gaze.needsCalibration,
+                                        calibrationQuality: gaze.calibrationQuality, depthStatus: gaze.depthStatus,
+                                        forwarded: gaze.source.forwardedCount, skipped: gaze.source.skippedCount,
+                                        conversionMs: gaze.source.conversionMilliseconds)
+        }
 
         return DiagnosticReport(date: DiagnosticsIO.isoString(date),
                                 device: DiagnosticDevice(model: device.model,
@@ -2028,7 +2297,8 @@ final class AppModel: ObservableObject {
                                 sceneObjects: objects,
                                 pinch: pinch,
                                 perf: perf,
-                                taughtObjectCount: coordinator.taughtStore.objects.count)
+                                taughtObjectCount: coordinator.taughtStore.objects.count,
+                                gaze: gazeReport)
     }
 
     // MARK: - Mode démo (simulation)
@@ -2067,7 +2337,7 @@ final class AppModel: ObservableObject {
         isDemo = false
         coordinator.syntheticGuesses = [:]
         mapperImageSize = Self.defaultImageSize
-        UIApplication.shared.isIdleTimerDisabled = false
+        UIApplication.shared.isIdleTimerDisabled = captions.isListening
     }
 
     /// Noms simulés (clairement signalés « SIMULATION » dans l'interface).
@@ -2251,6 +2521,11 @@ final class AppModel: ObservableObject {
     }
 
     private func speak(_ text: String) {
+        // v0.4 : sous-titres en profil « Salle » (sans anti-écho) → la voix de l'app serait sous-titrée.
+        if captions.isListening && captions.audioProfile == .room {
+            showToast("Réponse non lue : les sous-titres écoutent la salle.")
+            return
+        }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: "fr-FR")
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate

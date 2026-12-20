@@ -34,7 +34,49 @@ TEMPLATES = [
     "a close-up photo of a {}.",
     "a {} in a home.",
 ]
+# Gabarits v3 (tête v3, docs/models/head_v3.md) : les 4 de v2 + variations de taille, de cadrage et de lumière
+# proches des recadrages de caméra (flous, sombres, partiels). Coût texte ≈ 2x v2 avec les synonymes LVIS.
+TEMPLATES_V3 = TEMPLATES + [
+    "a cropped photo of a {}.",
+    "a blurry photo of a {}.",
+    "a dark photo of a {}.",
+    "a photo of a small {}.",
+]
+TEMPLATE_SETS = {"v2": TEMPLATES, "v3": TEMPLATES_V3}
 BATCH = 128
+
+
+def lvis_synonyms(lvis_path: Path | None) -> dict[str, list[str]]:
+    """Nom de catégorie LVIS -> synonymes lisibles (« _ » -> espace) ; {} sans fichier. Données CC BY 4.0."""
+    if lvis_path is None:
+        return {}
+    import zipfile
+
+    if lvis_path.suffix == ".zip":
+        with zipfile.ZipFile(lvis_path) as z:
+            name = next(n for n in z.namelist() if n.endswith(".json"))
+            data = json.loads(z.read(name), object_hook=lambda d: (d.pop("segmentation", None), d)[1])
+    else:
+        data = json.loads(lvis_path.read_text(encoding="utf-8"))
+    out = {}
+    for c in data["categories"]:
+        syn = [s.replace("_", " ").strip() for s in c.get("synonyms", []) if isinstance(s, str) and s.strip()]
+        out[c["name"]] = syn
+    return out
+
+
+def entry_names(entry: dict, synonyms: dict[str, list[str]], max_names: int) -> list[str]:
+    """Noms anglais de l'entrée (`en`, dans l'ordre) complétés par les synonymes LVIS, sans doublon, ≤ max_names."""
+    names: list[str] = []
+    seen = set()
+    for n in list(entry["en"]) + synonyms.get(entry.get("lvis") or "", []):
+        key = n.strip().lower()
+        if key and key not in seen:
+            seen.add(key)
+            names.append(n.strip())
+        if len(names) >= max_names:
+            break
+    return names
 
 
 def render(template: str, name: str) -> str:
@@ -67,7 +109,13 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=root / "build" / "models-v2" / "Vocabulary")
     ap.add_argument("--workdir", type=Path, default=root / "build" / "siglip2")
     ap.add_argument("--report", type=Path, default=None, help="JSON de contrôle (zéro-shot sur images de test)")
+    ap.add_argument("--template-set", choices=sorted(TEMPLATE_SETS), default="v2",
+                    help="v2 : 4 gabarits (models-v2) ; v3 : gabarits étendus (tête v3)")
+    ap.add_argument("--lvis", type=Path, default=None, help="lvis_v1_*.json(.zip) : ajoute les synonymes LVIS")
+    ap.add_argument("--max-names", type=int, default=4, help="noms par entrée (en + synonymes LVIS)")
     args = ap.parse_args()
+    templates = TEMPLATE_SETS[args.template_set]
+    synonyms = lvis_synonyms(args.lvis)
 
     import torch
     from transformers import AutoModel, AutoProcessor, AutoTokenizer
@@ -88,11 +136,13 @@ def main() -> None:
 
     texts, owner = [], []
     for i, e in enumerate(entries):
-        for name in e["en"]:
-            for t in TEMPLATES:
+        names = entry_names(e, synonyms, max(1, args.max_names)) if synonyms else e["en"]
+        for name in names:
+            for t in templates:
                 texts.append(render(t, name))
                 owner.append(i)
-    log(f"{len(texts)} phrases ({len(TEMPLATES)} gabarits), ex. {texts[:2]}")
+    log(f"{len(texts)} phrases ({len(templates)} gabarits, jeu {args.template_set}"
+        f"{', synonymes LVIS' if synonyms else ''}), ex. {texts[:2]}")
     t0 = time.time()
     feats = text_features(model, tokenizer, texts)
     log(f"Encodage texte : {time.time() - t0:.0f} s")
@@ -117,7 +167,8 @@ def main() -> None:
         "dim": SIGLIP_DIM, "count": len(entries),
         "logitScale": logit_scale, "logitBias": logit_bias,
         "model": SIGLIP_ID, "revision": SIGLIP_REVISION,
-        "templates": TEMPLATES, "maxLength": TEXT_MAX_LENGTH, "lowercase": True,
+        "templates": templates, "maxLength": TEXT_MAX_LENGTH, "lowercase": True,
+        "templateSet": args.template_set, "names": "en+lvis-synonyms" if synonyms else "en",
         "dtype": "float16-le", "layout": "row-major [count, dim], row i = entries[i], L2-normalized",
         "vocabularySHA256": sha,
         "temporaryVocabulary": bool(vocab.get("temporary", False)),

@@ -1,6 +1,6 @@
 //
 //  OverlayView.swift
-//  Nexus Vision v0.3
+//  Nexus Vision v0.4
 //
 //  Dessin au-dessus de l'image (caméra, photo ou démo), dans UN seul Canvas (rapide à la cadence
 //  caméra) :
@@ -9,7 +9,10 @@
 //     cyan → violet animé, léger remplissage et halo ; sinon boîte serrée arrondie ;
 //   • mains : squelette fin (si activé) ; anneau de pincement au point visé, rempli selon
 //     `pinchReadiness` ;
-//   • retours : pincement (anneau qui se resserre), sélection en attente, rectangle tracé au doigt.
+//   • v0.4 — gestes de sélection (`gestureState`) : pincement maintenu = anneau de progression qui se remplit
+//     en 0,35 s ; index pointé = rayon discret du bout du doigt vers l'objet visé + jauge (0,8 s) ;
+//   • retours : pincement (anneau qui se resserre, « Rien ici » en ambre), sélection en attente, rectangle
+//     tracé au doigt.
 //  Les étiquettes en verre sont des vues SwiftUI à part (ObjectLabelsLayer).
 //  Toutes les conversions image → vue passent par AspectFillMapper.
 //
@@ -39,6 +42,8 @@ struct OverlaySnapshot {
     var pinch: PinchFeedback?
     var reticle: NPoint?
     var reduceMotion: Bool
+    /// v0.4 — geste de sélection en cours.
+    var gesture: SelectionGestureState = .idle
 
     /// Vrai si quelque chose est animé dans le temps (dégradé de sélection, pulsations).
     var needsAnimation: Bool {
@@ -93,12 +98,13 @@ struct OverlayView: View {
             selection: selection,
             aimPoint: model.aimPoint,
             pinchReadiness: model.pinchReadiness,
-            showPinchRing: model.pinchToSelect && model.analysisEnabled,
+            showPinchRing: (model.pinchToSelect || model.pointToSelect) && model.analysisEnabled,
             pendingPoint: model.pendingPoint,
             pendingRect: model.pendingRect,
             pinch: model.pinchFeedback,
             reticle: model.pointerReticle,
-            reduceMotion: reduceMotion
+            reduceMotion: reduceMotion,
+            gesture: model.gestureState
         )
     }
 }
@@ -133,9 +139,18 @@ enum OverlayRenderer {
         if let pinch = s.pinch {
             let p = mapper.viewPoint(fromNormalized: pinch.point).cgPoint
             drawPinchFeedback(pinch, at: p, animated: !s.reduceMotion, in: ctx, time: t)
+            if let caption = pinch.caption {
+                drawCaption(caption, at: CGPoint(x: p.x, y: p.y + 48), in: ctx, canvas: size)
+            }
         }
 
-        if s.showPinchRing, let aim = s.aimPoint {
+        let g = s.gesture
+        if s.showPinchRing && g.mode == .pointing {
+            drawPointing(g, mapper: mapper, in: ctx)
+        } else if s.showPinchRing && g.mode == .pinchHolding, let aim = g.aim {
+            let p = mapper.viewPoint(fromNormalized: aim).cgPoint
+            drawPinchHold(at: p, progress: g.progress, in: ctx)
+        } else if s.showPinchRing, let aim = s.aimPoint {
             let p = mapper.viewPoint(fromNormalized: aim).cgPoint
             drawPinchRing(at: p, readiness: s.pinchReadiness, in: ctx)
         } else if let reticle = s.reticle {
@@ -275,6 +290,63 @@ enum OverlayRenderer {
         let inner = 3 + (r - 5) * k
         let disc = Path(ellipseIn: CGRect(x: p.x - inner, y: p.y - inner, width: inner * 2, height: inner * 2))
         ctx.fill(disc, with: .color(Color.white.opacity(0.30 + 0.55 * Double(k))))
+    }
+
+    /// Pincement maintenu : anneau qui se remplit en `holdDuration` (0,35 s) ; à 100 % la sélection a lieu.
+    private static func drawPinchHold(at p: CGPoint, progress: Double, in ctx: GraphicsContext) {
+        let k = CGFloat(min(max(progress, 0), 1))
+        let r: CGFloat = 19
+        let circle = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
+        ctx.stroke(Path(ellipseIn: circle.insetBy(dx: -5, dy: -5)), with: .color(Theme.cyan.opacity(0.15 + 0.25 * Double(k))),
+                   lineWidth: 7)
+        ctx.stroke(Path(ellipseIn: circle), with: .color(Color.black.opacity(0.3)), lineWidth: 5)
+        ctx.stroke(Path(ellipseIn: circle), with: .color(Color.white.opacity(0.45)), lineWidth: 1.4)
+        if k > 0.01 {
+            var arc = Path()
+            arc.addArc(center: p, radius: r, startAngle: .degrees(-90),
+                       endAngle: .degrees(-90 + 360 * Double(k)), clockwise: false)
+            ctx.stroke(arc, with: .color(Theme.cyan), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+        }
+        let inner: CGFloat = 5 + 6 * k
+        let disc = Path(ellipseIn: CGRect(x: p.x - inner, y: p.y - inner, width: inner * 2, height: inner * 2))
+        ctx.fill(disc, with: .color(Color.white.opacity(0.55 + 0.4 * Double(k))))
+    }
+
+    /// Index pointé : rayon discret (pointillés) du bout du doigt vers l'objet visé ou le bord de l'image ;
+    /// sur l'objet visé, jauge de maintien (0,8 s).
+    private static func drawPointing(_ g: SelectionGestureState, mapper: AspectFillMapper, in ctx: GraphicsContext) {
+        guard let o = g.rayOrigin, let e = g.rayEnd else { return }
+        let a = mapper.viewPoint(fromNormalized: o).cgPoint
+        let b = mapper.viewPoint(fromNormalized: e).cgPoint
+        var line = Path()
+        line.move(to: a)
+        line.addLine(to: b)
+        ctx.stroke(line, with: .color(Color.black.opacity(0.22)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        ctx.stroke(line, with: .color(Color.white.opacity(g.hoveredTrackID != nil ? 0.75 : 0.45)),
+                   style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [5, 6]))
+        let tip = Path(ellipseIn: CGRect(x: a.x - 3.5, y: a.y - 3.5, width: 7, height: 7))
+        ctx.fill(tip, with: .color(Color.white.opacity(0.85)))
+
+        guard g.hoveredTrackID != nil, let aim = g.aim else {
+            // Rien sous le rayon : petit cercle creux au bout.
+            let end = Path(ellipseIn: CGRect(x: b.x - 5, y: b.y - 5, width: 10, height: 10))
+            ctx.stroke(end, with: .color(Color.white.opacity(0.5)), lineWidth: 1.2)
+            return
+        }
+        let p = mapper.viewPoint(fromNormalized: aim).cgPoint
+        let k = CGFloat(min(max(g.progress, 0), 1))
+        let r: CGFloat = 16
+        let circle = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
+        ctx.stroke(Path(ellipseIn: circle), with: .color(Color.black.opacity(0.28)), lineWidth: 4.5)
+        ctx.stroke(Path(ellipseIn: circle), with: .color(Color.white.opacity(0.6)), lineWidth: 1.3)
+        if k > 0.01 {
+            var arc = Path()
+            arc.addArc(center: p, radius: r, startAngle: .degrees(-90),
+                       endAngle: .degrees(-90 + 360 * Double(k)), clockwise: false)
+            ctx.stroke(arc, with: .color(Theme.cyan), style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
+        }
+        let dot = Path(ellipseIn: CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6))
+        ctx.fill(dot, with: .color(Theme.cyan))
     }
 
     /// Repère discret d'un doigt qui pointe (sans anneau de pincement).

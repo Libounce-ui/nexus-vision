@@ -11,7 +11,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.3.0"
+    MARKETING_VERSION: "0.4.0"
     CURRENT_PROJECT_VERSION: "1"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     TARGETED_DEVICE_FAMILY: "1,2"
@@ -56,6 +56,9 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: NexusVision/Resources/Info.plist
+        # v0.4 : IA Apple locale (FoundationModels, iOS 26) liée en FAIBLE pour que l'app se lance sous iOS 17–25
+        # (sans ce drapeau, dyld peut refuser de charger l'app faute de framework). Exige un SDK iOS 26 (Xcode 26).
+        OTHER_LDFLAGS: ["$(inherited)", "-weak_framework", "FoundationModels"]
     info:
       path: NexusVision/Resources/Info.plist
       properties:
@@ -68,7 +71,9 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
-        NSCameraUsageDescription: "Nexus Vision analyse l'image de la caméra directement sur l'appareil pour suivre vos mains et l'objet que vous sélectionnez. Rien n'est envoyé, et rien n'est enregistré sauf si vous demandez une capture de diagnostic."
+        NSCameraUsageDescription: "Nexus Vision analyse l'image de la caméra directement sur l'appareil pour suivre vos mains, l'objet que vous sélectionnez et le texte que vous demandez à lire. Si vous activez le suivi du regard (expérimental), la caméra avant observe aussi votre visage, uniquement pour estimer où vous regardez. Rien n'est envoyé, et rien n'est enregistré sauf si vous demandez une capture de diagnostic."
+        NSMicrophoneUsageDescription: "Nexus Vision utilise le micro seulement quand vous dictez une question ou activez les sous-titres en direct. Le son est transcrit sur l'appareil, jamais enregistré ni envoyé."
+        NSSpeechRecognitionUsageDescription: "La reconnaissance vocale transforme en texte, directement sur l'appareil, votre voix (dictée d'une question) ou les paroles autour de vous (sous-titres en direct), sans envoi ni enregistrement."
         NSMotionUsageDescription: "Nexus Vision utilise le gyroscope pour estimer les mouvements de l'appareil. Aucune donnée n'est enregistrée."
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false

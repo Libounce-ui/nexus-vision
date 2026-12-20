@@ -1,14 +1,18 @@
 //
 //  SceneCoordinator.swift
-//  Nexus Vision v0.3
+//  Nexus Vision v0.4
 //
 //  Logique de scène, indépendante de l'interface et de la source d'images (caméra, photo, démo) :
 //   • noms précis des pistes (SigLIP 2 → OpenVocabClassifier), mémorisés par piste et fusionnés dans le temps
-//     (vote exponentiel : plusieurs angles stabilisent le nom) ;
-//   • file des recadrages à encoder (sélection d'abord, puis pistes sans nom, puis noms anciens ou boîtes changées) ;
-//   • sélection : par piste (toucher, pincement), ou par segmentation (SAM 2) sous le point si aucune piste ;
-//   • cycle de vie de la cible : suivie → hors champ (recherche par ré-identification) → retrouvée ;
-//   • contour : demandé à la sélection puis toutes les ~1,5 s, recalé sur la boîte entre deux calculs ;
+//     (v0.4 : évidence pondérée `RecognitionEvidence`, nom provisoire puis confirmé, abstention) ;
+//   • file des recadrages à encoder (v0.4 : `EmbeddingScheduler` ; sélection non confirmée à chaque image) ;
+//   • sélection : par piste (toucher, pincement maintenu, doigt pointé), ou par segmentation (SAM 2) sous le
+//     point si aucune piste ;
+//   • cycle de vie de la cible : suivie → (main devant : boîte gelée, reprise à la même place) → hors champ
+//     (recherche par ré-identification) → retrouvée. v0.4 : la main qui pince ou passe devant ne « vole » plus
+//     la sélection (`SelectionLock`) ;
+//   • contour (v0.4, `ContourFollower`) : suit la boîte (translation + échelle) entre deux segmentations,
+//     recalculé toutes les ~1 s ou quand la boîte change de forme, fondu de 0,25 s entre deux contours ;
 //   • apprentissage instantané (TeachingSession) et correction (« Ce n'est pas ça »).
 //  Utilisé uniquement depuis le main thread par AppModel. Les demandes à la perception passent par des
 //  rappels (`requestSegmentation`, `startVisionTracking`, `stopVisionTracking`) fournis par AppModel.
@@ -45,63 +49,10 @@ struct StageTimingData {
     var total: Double = 0
 }
 
-// MARK: - Vote des hypothèses dans le temps
+// MARK: - Évidence accumulée (v0.4)
 
-/// Moyenne exponentielle des scores par identifiant d'hypothèse : un nom doit revenir sur plusieurs
-/// recadrages (angles) pour s'imposer, ce qui évite le scintillement et les erreurs d'un seul angle.
-struct GuessVotes {
-    private struct Vote {
-        var guess: ObjectGuess
-        var score: Double
-    }
-
-    private var table: [String: Vote] = [:]
-    /// Poids de l'ancien score.
-    static let keep = 0.6
-    static let maxEntries = 8
-
-    var isEmpty: Bool { table.isEmpty }
-
-    mutating func add(_ guesses: [ObjectGuess]) {
-        guard !guesses.isEmpty else { return }
-        var incoming: [String: ObjectGuess] = [:]
-        for g in guesses where incoming[g.id] == nil && g.score.isFinite {
-            incoming[g.id] = g
-        }
-        if table.isEmpty {
-            for (id, g) in incoming {
-                table[id] = Vote(guess: g, score: g.score)
-            }
-            return
-        }
-        var next: [String: Vote] = [:]
-        for (id, vote) in table {
-            let fresh = incoming[id]
-            let s = fresh?.score ?? 0
-            next[id] = Vote(guess: fresh ?? vote.guess, score: Self.keep * vote.score + (1 - Self.keep) * s)
-        }
-        for (id, g) in incoming where next[id] == nil {
-            next[id] = Vote(guess: g, score: (1 - Self.keep) * g.score)
-        }
-        let kept = next.values.filter { $0.score >= 0.01 }.sorted { $0.score > $1.score }.prefix(Self.maxEntries)
-        var rebuilt: [String: Vote] = [:]
-        for v in kept { rebuilt[v.guess.id] = v }
-        table = rebuilt
-    }
-
-    /// Hypothèses triées, score = score voté.
-    var ranked: [ObjectGuess] {
-        table.values
-            .sorted { a, b in a.score != b.score ? a.score > b.score : a.guess.id < b.guess.id }
-            .map { v -> ObjectGuess in
-                var g = v.guess
-                g.score = min(1, max(0, v.score))
-                return g
-            }
-    }
-
-    var top: ObjectGuess? { ranked.first }
-}
+/// v0.4 — remplacé par `NexusCore.RecognitionEvidence` (même API : isEmpty, add, ranked, top ; + state, level).
+typealias GuessVotes = RecognitionEvidence
 
 // MARK: - Géométrie partagée
 
@@ -190,13 +141,6 @@ final class SceneCoordinator {
         case refused(String)
     }
 
-    struct HoverState: Equatable {
-        var readiness: Double
-        var aim: NPoint?
-        var hoveredID: Int?
-        var handID: Int?
-    }
-
     /// Sélection demandée, en attente du masque (aucune piste sous le point).
     struct PendingSelection {
         let id: Int
@@ -218,8 +162,8 @@ final class SceneCoordinator {
         var provisional: ObjectGuess?
         /// Point visé, relatif à la boîte.
         var anchor: NPoint?
-        var contourBase: NRect?
-        var contourPoints: [NPoint] = []
+        /// Contour qui suit la boîte (fondu entre deux segmentations).
+        var contour = ContourFollower()
         var contourSource: String?
         var contourRequestID: Int?
         var contourRequestedAt: Double = -100
@@ -229,13 +173,23 @@ final class SceneCoordinator {
         var lastEmbeddingAt: Double = -100
         var lastSeen: Double
         var gaveUp = false
+        /// v0.4 — boîte gelée depuis (piste disparue ou suivi accroché à une main) ; nil = suivie normalement.
+        var occludedSince: Double?
+        /// Une main a couvert la cible pendant l'occlusion (délai de grâce long, reprise du suivi Vision).
+        var occludedByHand = false
+        /// La piste suivie glisse sur une main depuis (boîte gardée, piste lâchée après 1 s).
+        var driftSince: Double?
 
         var isSearching: Bool {
             if case .searching = phase { return true }
             return false
         }
 
-        var best: ObjectGuess? { votes.top ?? provisional }
+        /// v0.4 — « objet » (abstention de l'évidence) ne remplace pas la classe du détecteur.
+        var best: ObjectGuess? {
+            if let g = votes.top, votes.level != .unknown { return g }
+            return provisional ?? votes.top
+        }
     }
 
     private struct LabelEntry {
@@ -279,6 +233,10 @@ final class SceneCoordinator {
     private(set) var selection: Selection?
     private(set) var pending: PendingSelection?
     private var nextSelectionID = 1
+    /// Zones des mains de la dernière image (occlusion, points négatifs, exclusion des cibles).
+    private(set) var handRegions: [HandRegion] = []
+    /// Horloge de la dernière mise à jour (fondu du contour).
+    private var clock: Double = 0
 
     private var teachingSession: TeachingSession?
     private var teachingTargetID: String?
@@ -287,11 +245,20 @@ final class SceneCoordinator {
 
     static let personLabel = "person"
     static let pendingTimeout = 3.0
-    static let contourRefresh = 1.5
+    /// Recalcul périodique du contour (secondes).
+    static let contourRefresh = 1.0
+    /// Délai minimal entre deux recalculs déclenchés par un changement de forme de la boîte.
+    static let contourMinInterval = 0.35
+    /// Contour introuvable après plusieurs essais : on réessaie moins souvent.
+    static let contourBackoff = 3.0
+    /// Main devant l'objet (couverture ≥) : pas de recalcul, l'ancien contour suit la boîte.
+    static let contourHandCoverage = 0.4
+    /// Recadrage SigLIP couvert par une main (≥) : pas ajouté à la mémoire de ré-identification.
+    static let memoryHandCoverage = 0.6
+    /// Piste qui suit une main depuis plus longtemps : lâchée (boîte gelée, reprise à la même place).
+    static let driftDetachAfter = 1.0
     static let reacquiredDuration = 1.5
     static let giveUpAfter = 60.0
-    static let selectedEmbeddingInterval = 0.8
-    static let staleEmbeddingAge = 2.0
     static let teachingTimeout = 25.0
 
     // MARK: Configuration
@@ -323,6 +290,7 @@ final class SceneCoordinator {
         cache = [:]
         selection = nil
         pending = nil
+        handRegions = []
         teachingSession = nil
         teachingTargetID = nil
         teachingState = nil
@@ -375,6 +343,28 @@ final class SceneCoordinator {
         return out
     }
 
+    /// v0.4 — vue pondérée d'un recadrage pour `RecognitionEvidence` (taille, bord, recadrage large).
+    func recognitionView(_ vector: [Float], detector d: NexusCore.Detection?, box: NRect,
+                         wide: Bool) -> RecognitionView {
+        var det: NexusCore.Detection?
+        if let d = d, d.classIndex >= 0, !isPerson(d) { det = d }
+        let weight = ViewQuality.weight(box: box, imageSize: nil, wide: wide)
+        if let c = classifier {
+            return c.view(vector, detector: det, taught: taughtStore.objects, weight: weight)
+        }
+        var v = RecognitionView(weight: weight)
+        let list = classify(vector, detector: d)
+        v.taught = list.filter { $0.source == .taught }
+        v.detector = list.first { $0.source == .detector }
+        return v
+    }
+
+    /// v0.4 — la sélection n'a pas encore de nom confirmé (AppModel : 2 recadrages par image).
+    var selectionNeedsEmbeddings: Bool {
+        guard let s = selection, !s.isSearching else { return false }
+        return !s.votes.isConfirmed
+    }
+
     /// Meilleure hypothèse de la sélection (pour l'Assistant).
     var selectionGuess: ObjectGuess? { selection?.best }
 
@@ -385,6 +375,8 @@ final class SceneCoordinator {
                 visionTracking: TrackingState, now: Double) -> [Event] {
         var events: [Event] = []
         tracks = confirmed
+        clock = now
+        handRegions = hands.map { HandRegion(pose: $0.pose) }
 
         // Les pistes supprimées par le suivi n'ont plus de nom en cache.
         if !cache.isEmpty {
@@ -395,8 +387,11 @@ final class SceneCoordinator {
         for e in embeddings {
             ingestEmbedding(e, tracker: tracker, now: now, events: &events)
         }
-        if let s = segmentation {
-            ingestSegmentation(s, now: now, events: &events)
+        // Le contour d'un recalcul est appliqué APRÈS la mise à jour de la boîte : le masque et la boîte
+        // viennent alors de la même image.
+        var contourResult: SegmentationData?
+        if let s = segmentation, !ingestPendingSegmentation(s, now: now, events: &events) {
+            contourResult = s
         }
         // Image fixe : la segmentation peut être lente (simulateur, CPU) ; on attend plus longtemps.
         if let p = pending, now - p.requestedAt > (isStill ? Self.pendingTimeout * 3 : Self.pendingTimeout) {
@@ -404,7 +399,8 @@ final class SceneCoordinator {
             lastFailureNote = "segmentation trop lente (> \(Int(isStill ? Self.pendingTimeout * 3 : Self.pendingTimeout)) s)"
             events.append(.nothingFound)
         }
-        updateSelection(tracker: tracker, hands: hands, visionTracking: visionTracking, now: now, events: &events)
+        updateSelection(tracker: tracker, hands: hands, visionTracking: visionTracking, contourResult: contourResult,
+                        now: now, events: &events)
         updateTeaching(now: now, events: &events)
         return events
     }
@@ -414,56 +410,76 @@ final class SceneCoordinator {
         if e.key < 0 {
             // Sélection hors piste.
             guard var sel = selection, sel.trackID == nil, e.key == -sel.id, !sel.isSearching else { return }
-            sel.votes.add(classify(e.vector, detector: nil))
-            sel.memory.remember(e.vector, box: e.box, at: now)
+            // v0.4 : vue pondérée ; le recadrage large (×1,4) vote mais n'entre ni en mémoire ni en apprentissage.
+            let wide = EmbeddingScheduler.isWide(requested: e.box, reference: sel.box)
+            sel.votes.add(recognitionView(e.vector, detector: nil, box: e.box, wide: wide))
+            if !wide && shouldRemember(sel, box: e.box) { sel.memory.remember(e.vector, box: e.box, at: now) }
             sel.memory.guess = sel.votes.top
             sel.lastEmbeddingAt = now
             selection = sel
-            offerTeaching(e.vector, now: now, events: &events)
+            if !wide { offerTeaching(e.vector, now: now, events: &events) }
             return
         }
-        let detection = tracker.track(id: e.key)?.detection
+        let track = tracker.track(id: e.key)
+        let detection = track?.detection
         if let d = detection, isPerson(d) { return }   // jamais de vecteur de personne
-        let guesses = classify(e.vector, detector: detection)
-        var entry = cache[e.key] ?? LabelEntry(embedding: e.vector, box: e.box, time: now)
-        entry.embedding = e.vector
-        entry.box = e.box
+        let wide = EmbeddingScheduler.isWide(requested: e.box, reference: track?.box ?? e.box)
+        let view = recognitionView(e.vector, detector: detection, box: e.box, wide: wide)
+        var entry = cache[e.key] ?? LabelEntry(embedding: e.vector, box: wide ? (track?.box ?? e.box) : e.box,
+                                                time: now)
+        if !wide {   // le cache garde le recadrage serré (reclassement, ré-identification)
+            entry.embedding = e.vector
+            entry.box = e.box
+        }
         entry.time = now
-        entry.votes.add(guesses)
+        entry.votes.add(view)
         cache[e.key] = entry
 
         if var sel = selection, sel.trackID == e.key {
-            sel.votes.add(guesses)
-            sel.memory.remember(e.vector, box: e.box, at: now)
+            sel.votes.add(view)
+            if !wide && shouldRemember(sel, box: e.box) { sel.memory.remember(e.vector, box: e.box, at: now) }
             sel.memory.guess = sel.votes.top
             sel.lastEmbeddingAt = now
             selection = sel
-            offerTeaching(e.vector, now: now, events: &events)
+            if !wide { offerTeaching(e.vector, now: now, events: &events) }
         }
     }
 
-    private func ingestSegmentation(_ s: SegmentationData, now: Double, events: inout [Event]) {
-        if let p = pending, s.id == p.id {
-            pending = nil
-            let box = s.box.clampedToUnit()
-            guard s.contour.count >= 3, box.width > 0.004, box.height > 0.004, box.area <= 0.85 else {
-                lastFailureNote = "masque refusé (source \(s.source), \(s.contour.count) points, aire \(Int(box.area * 100)) %)"
-                events.append(.nothingFound)
-                return
-            }
-            createSelection(fromMask: box, contour: s.contour, source: s.source, point: p.point, now: now)
-            events.append(.selectionCreated)
-            return
+    /// Mémoire de ré-identification : pas de vue dont le recadrage est surtout une main (sauf apprentissage,
+    /// ou mémoire encore vide). Sinon l'objet « ressemble à la main » et n'est plus retrouvé une fois posé.
+    private func shouldRemember(_ sel: Selection, box: NRect) -> Bool {
+        if teachingSession != nil || sel.memory.embeddings.isEmpty { return true }
+        return SelectionLock.handCoverage(of: box, hands: handRegions) < Self.memoryHandCoverage
+    }
+
+    /// Résultat d'une sélection en attente (masque sous le point). Renvoie vrai s'il a été consommé.
+    private func ingestPendingSegmentation(_ s: SegmentationData, now: Double, events: inout [Event]) -> Bool {
+        guard let p = pending, s.id == p.id else { return false }
+        pending = nil
+        let box = s.box.clampedToUnit()
+        guard s.contour.count >= 3, box.width > 0.004, box.height > 0.004, box.area <= 0.85 else {
+            lastFailureNote = "masque refusé (source \(s.source), \(s.contour.count) points, aire \(Int(box.area * 100)) %)"
+            events.append(.nothingFound)
+            return true
         }
-        guard var sel = selection, let expected = sel.contourRequestID, s.id == expected else { return }
+        createSelection(fromMask: box, contour: s.contour, source: s.source, point: p.point, now: now)
+        events.append(.selectionCreated)
+        return true
+    }
+
+    /// Recalcul du contour de la sélection : appliqué si c'est la réponse attendue et si le masque est cohérent
+    /// avec la boîte suivie ; sinon l'ancien contour continue de suivre la boîte.
+    private func applyContour(_ s: SegmentationData, to sel: inout Selection, now: Double) {
+        guard let expected = sel.contourRequestID, s.id == expected else { return }
         sel.contourRequestID = nil
-        if s.contour.count >= 3, s.box.width > 1e-4, s.box.height > 1e-4 {
-            // Points absolus calculés sur (presque) cette image : référence = boîte courante.
-            sel.contourBase = sel.box
-            sel.contourPoints = s.contour
-            sel.contourSource = s.source
-        }
-        selection = sel
+        let box = s.box.clampedToUnit()
+        guard s.contour.count >= 3, box.width > 1e-4, box.height > 1e-4, box.area <= 0.85 else { return }
+        // Masque du fond ou de la main (IoU faible avec la boîte suivie) : refusé.
+        let minIoU = sel.contour.isEmpty ? 0.15 : 0.3
+        guard box.iou(sel.box) >= minIoU else { return }
+        // Points absolus calculés sur cette image : référence = boîte suivie de cette même image.
+        sel.contour.setContour(s.contour, box: sel.box, now: now)
+        sel.contourSource = s.source
     }
 
     // MARK: Sélection
@@ -483,6 +499,17 @@ final class SceneCoordinator {
         let id = requestSegmentation(nil, [point], negatives)
         pending = PendingSelection(id: id, point: point, rect: nil, requestedAt: now)
         return .segmenting
+    }
+
+    /// v0.4 — sélection d'une piste déjà désignée par un geste (pincement maintenu, doigt pointé).
+    /// `point` : point visé (ancre du contour) ; nil pour le pointage (le bout du doigt n'est pas sur l'objet,
+    /// ou il l'est mais c'est le doigt qu'on verrait). `.ignored` si la piste a disparu entre-temps.
+    @discardableResult
+    func select(trackID: Int, point: NPoint?, negatives: [NPoint], now: Double) -> SelectOutcome {
+        guard let t = selectableTracks.first(where: { $0.id == trackID }) else { return .ignored }
+        clock = now
+        selectTrack(t, point: point.map { SceneGeometry.clamp($0) }, negatives: negatives, now: now)
+        return .track
     }
 
     @discardableResult
@@ -529,6 +556,9 @@ final class SceneCoordinator {
         if var sel = selection, sel.trackID == t.id {
             // Même objet : on met seulement à jour le point visé et le contour.
             if let p = point { sel.anchor = SceneGeometry.relative(p, in: t.box) }
+            sel.occludedSince = nil
+            sel.occludedByHand = false
+            sel.driftSince = nil
             selection = sel
             requestContour(now: now, negatives: negatives, force: true)
             return
@@ -556,14 +586,14 @@ final class SceneCoordinator {
         var sel = Selection(id: nextID(), trackID: nil, visionTrackID: nil, box: box, detectorLabel: nil,
                             memory: TargetMemory(guess: nil, detectorLabel: nil, box: box, time: now),
                             lastSeen: now)
-        sel.contourBase = box
-        sel.contourPoints = contour
+        sel.contour.setContour(contour, box: box, now: now)
         sel.contourSource = source
         sel.contourRequestedAt = now
         sel.contourAttempts = 1
         if let p = point { sel.anchor = SceneGeometry.relative(p, in: box) }
         // Une piste recouvre-t-elle déjà le masque ? (proposition sans classe, objet COCO mal visé…)
-        if let t = bestOverlap(box, minIoU: 0.45) {
+        if let t = SelectionLock.rebind(lastBox: box, label: nil, tracks: selectableTracks, hands: handRegions,
+                                        minIoU: 0.45) {
             attach(&sel, to: t)
             if let entry = cache[t.id] {
                 sel.votes = entry.votes
@@ -583,28 +613,15 @@ final class SceneCoordinator {
 
     /// Rattache la sélection à une piste du détecteur, sans déformer le contour déjà calculé.
     private func attach(_ sel: inout Selection, to t: ObjectTrack) {
-        if let base = sel.contourBase, !sel.contourPoints.isEmpty {
-            sel.contourPoints = SceneGeometry.mapContour(sel.contourPoints, from: base, to: sel.box)
-        }
+        sel.contour.rebase(from: sel.box, to: t.box)
         sel.trackID = t.id
         sel.box = t.box
-        sel.contourBase = t.box
+        sel.occludedSince = nil
+        sel.occludedByHand = false
+        sel.driftSince = nil
         if sel.detectorLabel == nil { sel.detectorLabel = detectorLabel(t.detection) }
         if sel.memory.detectorLabel == nil { sel.memory.detectorLabel = sel.detectorLabel }
         if sel.provisional == nil { sel.provisional = detectorGuess(t.detection) }
-    }
-
-    private func bestOverlap(_ box: NRect, minIoU: Double) -> ObjectTrack? {
-        var best: ObjectTrack?
-        var bestIoU = minIoU
-        for t in selectableTracks where t.isVisible {
-            let iou = t.box.iou(box)
-            if iou >= bestIoU {
-                bestIoU = iou
-                best = t
-            }
-        }
-        return best
     }
 
     private func negatives(for hands: [TrackedHand], near box: NRect) -> [NPoint] {
@@ -617,23 +634,42 @@ final class SceneCoordinator {
         return Array(out.prefix(8))
     }
 
+    /// Points positifs du prompt SAM : à la sélection, le point visé (sinon le centre) ; aux recalculs, le
+    /// centre de la boîte, plus le point visé s'il est bien à l'intérieur (pas sur un bord où il toucherait le fond).
+    private func contourPositives(_ sel: Selection, force: Bool) -> [NPoint] {
+        let center = sel.box.center
+        guard let a = sel.anchor else { return [center] }
+        let anchor = SceneGeometry.absolute(a, in: sel.box)
+        if force { return [anchor] }
+        let inner = a.x >= 0.15 && a.x <= 0.85 && a.y >= 0.15 && a.y <= 0.85
+        if inner && anchor.distance(to: center) > 0.01 { return [center, anchor] }
+        return [center]
+    }
+
     private func requestContour(now: Double, negatives: [NPoint], force: Bool) {
-        guard var sel = selection, !sel.isSearching else { return }
+        guard var sel = selection, !sel.isSearching, sel.occludedSince == nil else { return }
         // La perception ne garde qu'une demande de segmentation : ne jamais écraser une sélection en attente.
         guard pending == nil else { return }
         if !force {
             if sel.contourRequestID != nil && now - sel.contourRequestedAt < (isStill ? 10 : 2.5) { return }
+            let age = now - sel.contourRequestedAt
             if isStill {
-                if !sel.contourPoints.isEmpty || sel.contourAttempts >= 3 { return }
-                if now - sel.contourRequestedAt < Self.contourRefresh { return }
+                if !sel.contour.isEmpty || sel.contourAttempts >= 3 { return }
+                if age < Self.contourRefresh { return }
             } else {
-                guard segmentationAllowed || sel.contourPoints.isEmpty else { return }
-                if now - sel.contourRequestedAt < Self.contourRefresh { return }
+                let hasContour = !sel.contour.isEmpty
+                guard segmentationAllowed || !hasContour else { return }
+                // Main devant l'objet : le masque serait faux ; l'ancien contour suit la boîte.
+                if hasContour && SelectionLock.handCoverage(of: sel.box, hands: handRegions) >= Self.contourHandCoverage {
+                    return
+                }
+                let period = (!hasContour && sel.contourAttempts >= 4) ? Self.contourBackoff : Self.contourRefresh
+                let reshaped = hasContour && age >= Self.contourMinInterval && sel.contour.needsRefresh(for: sel.box)
+                guard age >= period || reshaped else { return }
             }
         }
-        var positives: [NPoint] = []
-        if let a = sel.anchor { positives = [SceneGeometry.absolute(a, in: sel.box)] }
-        sel.contourRequestID = requestSegmentation(sel.box, positives, negatives)
+        // Prompt : boîte suivie + point(s) positif(s) + articulations des mains proches en négatif.
+        sel.contourRequestID = requestSegmentation(sel.box, contourPositives(sel, force: force), negatives)
         sel.contourRequestedAt = now
         sel.contourAttempts += 1
         selection = sel
@@ -641,22 +677,33 @@ final class SceneCoordinator {
 
     // MARK: Cycle de vie de la cible
 
+    private var isTeaching: Bool { teachingSession != nil }
+
+    /// Boîte gelée : la piste a disparu (ou le suivi s'est accroché à une main). On attend une reprise à la même
+    /// place pendant un délai de grâce (long si une main est devant l'objet).
+    private func beginOcclusion(_ sel: inout Selection, now: Double, byHand: Bool) {
+        if sel.occludedSince == nil { sel.occludedSince = now }
+        if byHand { sel.occludedByHand = true }
+    }
+
     private func updateSelection(tracker: ObjectTracker, hands: [TrackedHand], visionTracking: TrackingState,
-                                 now: Double, events: inout [Event]) {
+                                 contourResult: SegmentationData?, now: Double, events: inout [Event]) {
         guard var sel = selection else { return }
 
         if case .searching(let since) = sel.phase {
-            if let found = reidentify(sel, now: now) {
+            if let found = reidentify(sel, since: since, now: now) {
                 sel.trackID = found.id
                 sel.box = found.box
                 sel.phase = .reacquired
                 sel.reacquiredAt = now
                 sel.lastSeen = now
                 sel.gaveUp = false
-                sel.contourPoints = []
-                sel.contourBase = nil
+                sel.contour.reset()
                 sel.contourRequestID = nil
                 sel.contourRequestedAt = -100
+                sel.occludedSince = nil
+                sel.occludedByHand = false
+                sel.driftSince = nil
                 if sel.detectorLabel == nil { sel.detectorLabel = detectorLabel(found.detection) }
                 if let entry = cache[found.id] {
                     sel.memory.remember(entry.embedding, box: found.box, at: now)
@@ -677,40 +724,89 @@ final class SceneCoordinator {
             sel.phase = .tracking
         }
 
+        let coverage = SelectionLock.handCoverage(of: sel.box, hands: handRegions)
+        let byHand = coverage >= SelectionLock.occlusionCoverage
         var lost = false
+
         if let tid = sel.trackID {
             if let t = tracker.track(id: tid) {
                 if t.isVisible {
-                    sel.box = t.box
-                    sel.lastSeen = now
-                    sel.memory.lastBox = t.box
-                    sel.memory.lastSeen = now
+                    if !isTeaching && SelectionLock.isHandDrift(previous: sel.box, candidate: t.box, hands: handRegions) {
+                        // La piste a glissé sur la main qui passait devant : la boîte reste où était l'objet ;
+                        // au-delà de `driftDetachAfter` la piste est lâchée (reprise à la même place ensuite).
+                        let since = sel.driftSince ?? now
+                        sel.driftSince = since
+                        if now - since > Self.driftDetachAfter {
+                            sel.trackID = nil
+                            sel.driftSince = nil
+                            beginOcclusion(&sel, now: now, byHand: true)
+                        }
+                    } else {
+                        sel.driftSince = nil
+                        sel.occludedSince = nil
+                        sel.occludedByHand = false
+                        sel.box = t.box
+                        sel.lastSeen = now
+                        sel.memory.lastBox = t.box
+                        sel.memory.lastSeen = now
+                    }
                 }
             } else {
-                lost = true
+                // Piste supprimée (objet caché par la main, raté du détecteur ou sortie du champ).
+                sel.trackID = nil
+                sel.driftSince = nil
+                beginOcclusion(&sel, now: now, byHand: byHand)
             }
-        } else {
-            if let vid = sel.visionTrackID {
-                switch visionTracking {
-                case .tracking(let id, let box, _) where id == vid:
+        } else if let vid = sel.visionTrackID {
+            switch visionTracking {
+            case .tracking(let id, let box, _) where id == vid:
+                if !isTeaching && SelectionLock.isHandDrift(previous: sel.box, candidate: box, hands: handRegions) {
+                    // Le suivi Vision s'est accroché à la main : arrêté, boîte gelée, repris quand la main part.
+                    stopVisionTracking()
+                    sel.visionTrackID = nil
+                    beginOcclusion(&sel, now: now, byHand: true)
+                } else {
                     sel.box = box
                     sel.lastSeen = now
                     sel.memory.lastBox = box
                     sel.memory.lastSeen = now
-                case .lost(let id) where id == vid:
-                    lost = true
-                default:
-                    break
                 }
+            case .lost(let id) where id == vid:
+                stopVisionTracking()
+                sel.visionTrackID = nil
+                beginOcclusion(&sel, now: now, byHand: byHand)
+            default:
+                break
             }
-            if !lost, let t = bestOverlap(sel.box, minIoU: 0.5) {
+        }
+
+        // Hors piste : rattachement à une piste du détecteur qui recouvre la boîte (même place, libellé
+        // compatible, jamais la main) ; sinon, si la boîte est gelée, délai de grâce.
+        if sel.trackID == nil {
+            let minIoU = sel.occludedSince != nil ? 0.35 : 0.5
+            if let t = SelectionLock.rebind(lastBox: sel.box, label: sel.detectorLabel, tracks: selectableTracks,
+                                            hands: handRegions, minIoU: minIoU) {
                 if sel.visionTrackID != nil {
                     stopVisionTracking()
                     sel.visionTrackID = nil
                 }
                 attach(&sel, to: t)
+                sel.lastSeen = now
+                sel.memory.lastBox = t.box
+                sel.memory.lastSeen = now
                 if let entry = cache[t.id] {
                     sel.memory.remember(entry.embedding, box: entry.box, at: now)
+                }
+            } else if sel.visionTrackID == nil, let since = sel.occludedSince {
+                if byHand { sel.occludedByHand = true }
+                if sel.occludedByHand && coverage < SelectionLock.clearCoverage && !isStill,
+                   let vid = startVisionTracking(sel.box) {
+                    // La main a quitté l'objet : le suivi Vision repart de la dernière boîte.
+                    sel.visionTrackID = vid
+                    sel.occludedSince = nil
+                    sel.occludedByHand = false
+                } else if now - since > SelectionLock.grace(occludedByHand: sel.occludedByHand) {
+                    lost = true
                 }
             }
         }
@@ -724,18 +820,24 @@ final class SceneCoordinator {
             sel.phase = .searching(since: now)
             sel.contourRequestID = nil
             sel.gaveUp = false
+            sel.occludedSince = nil
+            sel.occludedByHand = false
+            sel.driftSince = nil
             selection = sel
             events.append(.lost)
             return
         }
 
+        if let s = contourResult {
+            applyContour(s, to: &sel, now: now)
+        }
         selection = sel
         requestContour(now: now, negatives: negatives(for: hands, near: sel.box), force: false)
     }
 
-    /// Ré-identification : par vecteurs (SigLIP) si la mémoire en a, sinon même classe détecteur près de
-    /// la dernière position.
-    private func reidentify(_ sel: Selection, now: Double) -> ObjectTrack? {
+    /// Ré-identification : par vecteurs (SigLIP) si la mémoire en a ; sinon, ou à défaut dans les 5 premières
+    /// secondes, une piste compatible à la dernière position.
+    private func reidentify(_ sel: Selection, since: Double, now: Double) -> ObjectTrack? {
         let visible = selectableTracks.filter { $0.isVisible }
         guard !visible.isEmpty else { return nil }
         if !sel.memory.embeddings.isEmpty {
@@ -745,8 +847,13 @@ final class SceneCoordinator {
                 candidates.append(ReIDCandidate(trackID: t.id, embedding: e.embedding, box: t.box,
                                                 detectorLabel: detectorLabel(t.detection)))
             }
-            guard let m = ReIdentifier.match(sel.memory, candidates: candidates) else { return nil }
-            return visible.first { $0.id == m.candidate.trackID }
+            if let m = ReIdentifier.match(sel.memory, candidates: candidates),
+               let found = visible.first(where: { $0.id == m.candidate.trackID }) {
+                return found
+            }
+            guard now - since < 5 else { return nil }
+            return SelectionLock.rebind(lastBox: sel.memory.lastBox, label: sel.detectorLabel, tracks: visible,
+                                        hands: handRegions, minIoU: 0.4)
         }
         guard let label = sel.detectorLabel else { return nil }
         var best: ObjectTrack?
@@ -763,72 +870,33 @@ final class SceneCoordinator {
 
     // MARK: File des recadrages à encoder
 
-    /// Ordre : sélection (ou objet appris en cours), candidats de ré-identification, pistes sans nom,
-    /// pistes au nom ancien (> 2 s) ou dont la boîte a changé de plus de 30 %.
+    /// v0.4 — ordre et cadence décidés par `EmbeddingScheduler` (NexusCore, testé) : sélection non confirmée
+    /// encodée à chaque image (serré + large pendant les premières vues), candidats de ré-identification,
+    /// pistes jamais vues (plus grandes d'abord), pistes provisoires, pistes confirmées à rafraîchir.
     func embeddingRequests(now: Double, limit: Int = 6) -> [EmbeddingRequest] {
         guard embedderAvailable else { return [] }
-        var out: [EmbeddingRequest] = []
-        var used = Set<Int>()
-        func add(_ key: Int, _ box: NRect) {
-            guard out.count < limit, !used.contains(key), box.width > 0.004, box.height > 0.004 else { return }
-            used.insert(key)
-            out.append(EmbeddingRequest(key: key, box: box))
+        var candidates: [CropCandidate] = []
+        // Pas de recadrage de la sélection quand sa boîte est gelée (main devant) : on encoderait la main.
+        if let sel = selection, !sel.isSearching, sel.occludedSince == nil {
+            let teaching = teachingSession != nil || (sel.memory.embeddings.isEmpty && sel.votes.isConfirmed)
+            candidates.append(CropCandidate(key: sel.trackID ?? -sel.id, box: sel.box, role: .selection,
+                                            state: sel.votes.state, views: sel.votes.viewCount,
+                                            lastEmbeddingAt: sel.lastEmbeddingAt, teaching: teaching))
         }
-
-        if let sel = selection, !sel.isSearching {
-            let key = sel.trackID ?? -sel.id
-            var interval = Self.selectedEmbeddingInterval
-            if teachingSession != nil || sel.memory.embeddings.isEmpty { interval = 0 }
-            if now - sel.lastEmbeddingAt >= interval { add(key, sel.box) }
-        }
-
         let visible = selectableTracks.filter { $0.isVisible }
         if let sel = selection, case .searching(let since) = sel.phase, !sel.gaveUp {
             for t in visible where (cache[t.id]?.time ?? -1) < since {
-                add(t.id, t.box)
+                candidates.append(CropCandidate(key: t.id, box: t.box, role: .reidentification, state: .empty))
             }
         }
-
-        let unlabeled = visible.filter { cache[$0.id] == nil }.sorted { $0.box.area > $1.box.area }
-        for t in unlabeled { add(t.id, t.box) }
-
-        var stale: [(track: ObjectTrack, age: Double)] = []
         for t in visible {
-            guard let e = cache[t.id] else { continue }
-            let age = now - e.time
-            if age >= Self.staleEmbeddingAge || (age >= 0.4 && SceneGeometry.changed(e.box, t.box)) {
-                stale.append((track: t, age: age))
-            }
+            let entry = cache[t.id]
+            candidates.append(CropCandidate(key: t.id, box: t.box, role: .track,
+                                            state: entry?.votes.state ?? .empty, views: entry?.votes.viewCount ?? 0,
+                                            lastEmbeddingAt: entry?.time, lastBox: entry?.box))
         }
-        stale.sort { $0.age > $1.age }
-        for s in stale { add(s.track.id, s.track.box) }
-        return out
-    }
-
-    // MARK: Pincement : main la plus prête et objet visé
-
-    func hover(hands: [TrackedHand]) -> HoverState {
-        var bestHand: TrackedHand?
-        var bestReadiness = -1.0
-        for h in hands {
-            let r = PinchTargeter.readiness(h.pose)
-            if r.isFinite && r > bestReadiness {
-                bestReadiness = r
-                bestHand = h
-            }
-        }
-        guard let hand = bestHand else { return HoverState(readiness: 0, aim: nil, hoveredID: nil, handID: nil) }
-        let readiness = min(1, max(0, bestReadiness))
-        var aim: NPoint?
-        var hovered: Int?
-        if readiness >= 0.3, let a = PinchTargeter.aimPoint(hand.pose) {
-            aim = SceneGeometry.clamp(a)
-            if readiness >= 0.45 {
-                let regions = hands.map { HandRegion(pose: $0.pose) }
-                hovered = PinchTargeter.target(point: SceneGeometry.clamp(a), tracks: selectableTracks, hands: regions)?.id
-            }
-        }
-        return HoverState(readiness: readiness, aim: aim, hoveredID: hovered, handID: hand.id)
+        return EmbeddingScheduler().plan(candidates, now: now, limit: limit)
+            .map { EmbeddingRequest(key: $0.key, box: $0.box) }
     }
 
     // MARK: Sorties pour l'interface
@@ -851,9 +919,11 @@ final class SceneCoordinator {
             var pendingName = false
             if isSelected, let g = selection?.best {
                 guess = g
-                pendingName = selection?.votes.isEmpty == true && embedderAvailable
-            } else if let g = entry?.votes.top, g.score >= minConfidence {
+                // v0.4 : nom provisoire (« … ») tant qu'il n'est pas confirmé par l'évidence accumulée.
+                pendingName = embedderAvailable && selection?.votes.isConfirmed != true
+            } else if let v = entry?.votes, let g = v.top, v.level != .unknown, g.score >= minConfidence || v.isConfirmed {
                 guess = g
+                pendingName = embedderAvailable && !v.isConfirmed
             } else if let g = detectorGuess(d) {
                 guess = g
                 pendingName = embedderAvailable && entry == nil
@@ -876,7 +946,8 @@ final class SceneCoordinator {
     func selectionInfo() -> SelectionInfo? {
         guard let sel = selection else { return nil }
         let ranked = sel.votes.ranked
-        let top = ranked.first ?? sel.provisional
+        // v0.4 : `best` garde la classe du détecteur quand l'évidence s'abstient (« objet »).
+        let top = sel.best
         let name: String
         if let g = top {
             name = Self.capitalized(g.name)
@@ -889,10 +960,8 @@ final class SceneCoordinator {
             if n != name && !alternatives.contains(n) { alternatives.append(n) }
             if alternatives.count == 3 { break }
         }
-        var contour: [NPoint] = []
-        if !sel.isSearching, let base = sel.contourBase, !sel.contourPoints.isEmpty {
-            contour = SceneGeometry.mapContour(sel.contourPoints, from: base, to: sel.box)
-        }
+        // Dernier contour replacé dans la boîte courante (fondu si un nouveau contour vient d'arriver).
+        let contour: [NPoint] = sel.isSearching ? [] : sel.contour.contour(in: sel.box, now: clock)
         return SelectionInfo(trackID: sel.trackID, box: sel.box, name: name,
                              article: top?.article ?? "un objet", category: top?.category, usage: top?.usage,
                              confidence: top?.score ?? 0, source: top?.source ?? .detector,
@@ -1041,7 +1110,7 @@ final class SceneCoordinator {
         for (key, entry) in cache {
             let detection = tracker.first { $0.id == key }?.detection
             var fresh = GuessVotes()
-            fresh.add(classify(entry.embedding, detector: detection))
+            fresh.add(recognitionView(entry.embedding, detector: detection, box: entry.box, wide: false))
             var updated = entry
             updated.votes = fresh
             cache[key] = updated
@@ -1051,7 +1120,7 @@ final class SceneCoordinator {
         if !sel.memory.embeddings.isEmpty {
             var fresh = GuessVotes()
             for v in sel.memory.embeddings {
-                fresh.add(classify(v, detector: detection))
+                fresh.add(recognitionView(v, detector: detection, box: sel.box, wide: false))
             }
             sel.votes = fresh
             sel.memory.guess = sel.votes.top

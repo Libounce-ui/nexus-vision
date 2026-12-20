@@ -53,10 +53,11 @@ jobs:
           M=NexusVision/Resources/Models
           mkdir -p "$M" "$M/Vocabulary" "$M/SAM2"   # le dossier Vocabulary doit exister (référence de dossier XcodeGen)
           # Chaque archive est extraite dans un dossier temporaire puis rangée, quelle que soit sa structure interne.
-          fetch() {   # $1 = asset, $2 = dossier d'extraction ; renvoie 1 si l'asset est absent
+          fetch() {   # $1 = asset, $2 = dossier d'extraction, $3 = release (models-v2 par défaut) ; 1 si absent
+            R="${3:-models-v2}"
             rm -rf "$2" && mkdir -p "$2"
-            gh release download models-v2 -p "$1" -D /tmp/models-v2 --clobber || return 1
-            ditto -x -k "/tmp/models-v2/$1" "$2"
+            gh release download "$R" -p "$1" -D "/tmp/$R" --clobber || return 1
+            ditto -x -k "/tmp/$R/$1" "$2"
           }
           if fetch SigLIP2Image.mlpackage.zip /tmp/x-siglip; then
             P=$(find /tmp/x-siglip -type d -name 'SigLIP2Image.mlpackage' -print -quit)
@@ -66,7 +67,8 @@ jobs:
             echo "::warning::SigLIP2Image.mlpackage.zip introuvable (models-v2) : noms du détecteur seulement."
             echo "SIGLIP_PRESENT=0" >> "$GITHUB_ENV"
           fi
-          if fetch Vocabulary.zip /tmp/x-vocab; then
+          # v0.4 : vocabulaire v3 (tête ajustée sur images réelles, seuils calibrés) s'il est publié, sinon v2.
+          if fetch Vocabulary.zip /tmp/x-vocab models-v3 || fetch Vocabulary.zip /tmp/x-vocab models-v2; then
             F=$(find /tmp/x-vocab -type f -name 'text_embeddings.f16' -print -quit)
             if [ -n "$F" ]; then
               D=$(dirname "$F")
@@ -114,6 +116,7 @@ jobs:
           grep -q "BUILD SUCCEEDED" xcodebuild.log
           # Garde-fou : l'app doit contenir son exécutable et son Info.plist.
           test -f build/Build/Products/Release-iphoneos/NexusVision.app/NexusVision
+          otool -l build/Build/Products/Release-iphoneos/NexusVision.app/NexusVision | grep -B1 -A3 FoundationModels | grep -E "cmd|name" || echo "FoundationModels non lié"
           test -f build/Build/Products/Release-iphoneos/NexusVision.app/Info.plist
           APPDIR=build/Build/Products/Release-iphoneos/NexusVision.app
           if [ "$MODEL_PRESENT" = "1" ]; then
@@ -200,6 +203,15 @@ jobs:
           xcrun simctl launch "$DEV" $BID -NexusDemo; sleep 6; shoot "$DEV" 3-ipad-demo-a
           sleep 4; shoot "$DEV" 4-ipad-demo-b; alive "$DEV" "démo iPad"
           xcrun simctl launch "$PHONE" $BID -NexusDemo; sleep 8; shoot "$PHONE" 5-iphone-demo; alive "$PHONE" "démo iPhone"
+          # 3b) Sous-titres simulés (v0.4, aucune autorisation micro en démo)
+          xcrun simctl terminate "$DEV" $BID || true
+          xcrun simctl launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo; sleep 8; shoot "$DEV" 6-ipad-sous-titres; alive "$DEV" "sous-titres"
+          xcrun simctl terminate "$DEV" $BID || true
+          xcrun simctl launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo -NexusCaptionsSummary; sleep 9; shoot "$DEV" 7-ipad-resume-reunion
+          xcrun simctl terminate "$PHONE" $BID || true
+          xcrun simctl launch "$PHONE" $BID -NexusDemo -NexusCaptionsDemo -NexusCaptionsPanel; sleep 9; shoot "$PHONE" 8-iphone-transcription
+          xcrun simctl terminate "$DEV" $BID || true
+          xcrun simctl terminate "$PHONE" $BID || true
           # 4) Vraies photos : pipeline complet (détecteur YOLOX, mains, contour) + capture diagnostic automatique
           mkdir -p diagnostics
           DATA=$(xcrun simctl get_app_container "$DEV" $BID data)

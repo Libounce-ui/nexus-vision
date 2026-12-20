@@ -113,7 +113,7 @@ struct ConsoleView: View {
     private var transcript: some View {
         VStack(alignment: .leading, spacing: 6) {
             if model.transcript.isEmpty {
-                Text("Touchez ou pincez un objet, puis demandez « Qu'est-ce que c'est ? ».")
+                Text("Touchez un objet, pincez-le en maintenant ou pointez-le du doigt, puis demandez « Qu'est-ce que c'est ? ».")
                     .font(.hud(.footnote))
                     .foregroundStyle(Theme.textDim)
                     .fixedSize(horizontal: false, vertical: true)
