@@ -14,6 +14,10 @@
 //   • contour (v0.4, `ContourFollower`) : suit la boîte (translation + échelle) entre deux segmentations,
 //     recalculé toutes les ~1 s ou quand la boîte change de forme, fondu de 0,25 s entre deux contours ;
 //   • apprentissage instantané (TeachingSession) et correction (« Ce n'est pas ça »).
+//   • v0.5 (lot « contour ») : contour VIVANT (`live`, suivi par flux optique à chaque image caméra) : cible,
+//     images clés (contour SAM rapporté à l'instant de l'image segmentée), boîtes observées (dérive), zones des
+//     mains ; segmentation redemandée selon `KeyframeNeed` (mouvement, apparence, dérive, âge) ; recadrages
+//     serré + large de la même image FUSIONNÉS (`OpenVocabClassifier.fusedView`).
 //  Utilisé uniquement depuis le main thread par AppModel. Les demandes à la perception passent par des
 //  rappels (`requestSegmentation`, `startVisionTracking`, `stopVisionTracking`) fournis par AppModel.
 //
@@ -205,6 +209,17 @@ final class SceneCoordinator {
     var startVisionTracking: @MainActor (NRect) -> Int? = { _ in nil }
     var stopVisionTracking: @MainActor () -> Void = {}
 
+    // MARK: v0.5 — contour vivant
+
+    /// Suivi temps réel du contour (perception), fourni par AppModel. Inactif sans `frameCaptureTime`.
+    var live: LiveContourSink?
+    /// Instant de capture (horloge hôte) de l'image de la mise à jour en cours ; nil en démo et en mode photo.
+    var frameCaptureTime: Double?
+    /// Boîtes récentes de la sélection par instant de capture (≈ 2,5 s) : un masque calculé sur une image passée
+    /// est comparé et rapporté à la boîte de CETTE image.
+    private var boxHistory: [(id: Int, time: Double, box: NRect)] = []
+    static let boxHistoryDuration = 2.5
+
     // MARK: Réglages
 
     private(set) var classifier: OpenVocabClassifier?
@@ -286,6 +301,8 @@ final class SceneCoordinator {
     /// Oublie la scène et la sélection (changement de caméra, arrière-plan…). Garde les objets appris.
     func reset() {
         if selection?.visionTrackID != nil { stopVisionTracking() }
+        live?.clearTarget()      // v0.5
+        boxHistory = []
         tracks = []
         cache = [:]
         selection = nil
@@ -344,12 +361,17 @@ final class SceneCoordinator {
     }
 
     /// v0.4 — vue pondérée d'un recadrage pour `RecognitionEvidence` (taille, bord, recadrage large).
+    /// v0.5 : `wideVector` (recadrage large de la même image) → vue fusionnée (probabilités, large × 0,7).
     func recognitionView(_ vector: [Float], detector d: NexusCore.Detection?, box: NRect,
-                         wide: Bool) -> RecognitionView {
+                         wide: Bool, wideVector: [Float]? = nil) -> RecognitionView {
         var det: NexusCore.Detection?
         if let d = d, d.classIndex >= 0, !isPerson(d) { det = d }
         let weight = ViewQuality.weight(box: box, imageSize: nil, wide: wide)
         if let c = classifier {
+            if let w = wideVector, !wide {
+                return c.fusedView(tight: vector, wide: w, detector: det, taught: taughtStore.objects, weight: weight,
+                                   wideWeight: ViewQuality.wideCropFactor)
+            }
             return c.view(vector, detector: det, taught: taughtStore.objects, weight: weight)
         }
         var v = RecognitionView(weight: weight)
@@ -384,8 +406,17 @@ final class SceneCoordinator {
             cache = cache.filter { alive.contains($0.key) }
         }
 
-        for e in embeddings {
-            ingestEmbedding(e, tracker: tracker, now: now, events: &events)
+        // v0.5 : un recadrage serré suivi du large de la même clé (même image) → une seule vue fusionnée.
+        var index = 0
+        while index < embeddings.count {
+            let e = embeddings[index]
+            if index + 1 < embeddings.count, Self.isWidePair(e, embeddings[index + 1]) {
+                ingestEmbedding(e, wide: embeddings[index + 1].vector, tracker: tracker, now: now, events: &events)
+                index += 2
+            } else {
+                ingestEmbedding(e, tracker: tracker, now: now, events: &events)
+                index += 1
+            }
         }
         // Le contour d'un recalcul est appliqué APRÈS la mise à jour de la boîte : le masque et la boîte
         // viennent alors de la même image.
@@ -401,18 +432,84 @@ final class SceneCoordinator {
         }
         updateSelection(tracker: tracker, hands: hands, visionTracking: visionTracking, contourResult: contourResult,
                         now: now, events: &events)
+        recordBox()     // v0.5
+        syncLive()      // v0.5
         updateTeaching(now: now, events: &events)
         return events
     }
 
-    private func ingestEmbedding(_ e: EmbeddingData, tracker: ObjectTracker, now: Double, events: inout [Event]) {
+    // MARK: v0.5 — contour vivant et fusion des recadrages
+
+    /// `b` est le recadrage large (× 1,4) de `a` (même clé, même image).
+    static func isWidePair(_ a: EmbeddingData, _ b: EmbeddingData) -> Bool {
+        a.key == b.key && !a.vector.isEmpty && !b.vector.isEmpty
+            && EmbeddingScheduler.isWide(requested: b.box, reference: a.box)
+            && !EmbeddingScheduler.isWide(requested: a.box, reference: b.box)
+    }
+
+    private func recordBox() {
+        guard let t = frameCaptureTime, let sel = selection, !sel.isSearching else { return }
+        boxHistory.append((id: sel.id, time: t, box: sel.box))
+        let oldest = t - Self.boxHistoryDuration
+        boxHistory.removeAll { $0.time < oldest || $0.id != sel.id }
+    }
+
+    /// Boîte de la sélection `id` à l'image capturée à `time` (la plus proche, à 0,12 s près).
+    private func historicalBox(id: Int, at time: Double) -> NRect? {
+        var best: (dt: Double, box: NRect)?
+        for entry in boxHistory where entry.id == id {
+            let dt = abs(entry.time - time)
+            if dt <= 0.12 && (best == nil || dt < best!.dt) { best = (dt, entry.box) }
+        }
+        return best?.box
+    }
+
+    /// Instant de l'image sur laquelle la segmentation `id` a été calculée (nil : démo, photo, inconnu).
+    private func segmentationTime(_ id: Int) -> Double? {
+        guard frameCaptureTime != nil, !isStill else { return nil }
+        return live?.segmentationCaptureTime(id: id)
+    }
+
+    /// Tient le suivi temps réel à jour : cible, zones des mains, boîte réellement observée (contrôle de dérive).
+    private func syncLive() {
+        guard let live = live else { return }
+        guard let t = frameCaptureTime, !isStill, let sel = selection, !sel.isSearching else {
+            if live.liveTargetID != nil { live.clearTarget() }
+            return
+        }
+        live.setOccluders(handRegions.map { $0.box })
+        if live.liveTargetID != sel.id {
+            let contour = sel.contour.isEmpty ? [] : sel.contour.contour(in: sel.box, now: clock)
+            live.setTarget(id: sel.id, box: sel.box, contour: contour, captureTime: t)
+            return
+        }
+        // Boîte vue à cette image (piste visible ou suivi Vision), pas une boîte gelée ou glissée sur une main.
+        if sel.occludedSince == nil && sel.driftSince == nil && sel.lastSeen == clock {
+            live.observe(id: sel.id, box: sel.box, captureTime: t)
+        }
+        // Contour connu ici mais pas du suivi (image clé refusée, hors historique) : on lui donne le contour actuel.
+        if !sel.contour.isEmpty && live.keyframeNeed(id: sel.id) == .missing {
+            live.setKeyframe(id: sel.id, contour: sel.contour.contour(in: sel.box, now: clock), captureTime: t)
+        }
+    }
+
+    /// Raison de redemander un contour selon le suivi temps réel (nil : suivi inactif pour cette sélection).
+    private func liveKeyframeNeed(_ sel: Selection) -> KeyframeNeed? {
+        guard let live = live, frameCaptureTime != nil, !isStill, live.liveTargetID == sel.id else { return nil }
+        return live.keyframeNeed(id: sel.id)
+    }
+
+    /// `wide` (v0.5) : vecteur du recadrage large de la même image, fusionné avec `e` en une seule vue.
+    private func ingestEmbedding(_ e: EmbeddingData, wide wideVector: [Float]? = nil, tracker: ObjectTracker,
+                                 now: Double, events: inout [Event]) {
         guard !e.vector.isEmpty else { return }
         if e.key < 0 {
             // Sélection hors piste.
             guard var sel = selection, sel.trackID == nil, e.key == -sel.id, !sel.isSearching else { return }
             // v0.4 : vue pondérée ; le recadrage large (×1,4) vote mais n'entre ni en mémoire ni en apprentissage.
             let wide = EmbeddingScheduler.isWide(requested: e.box, reference: sel.box)
-            sel.votes.add(recognitionView(e.vector, detector: nil, box: e.box, wide: wide))
+            sel.votes.add(recognitionView(e.vector, detector: nil, box: e.box, wide: wide,
+                                          wideVector: wide ? nil : wideVector))
             if !wide && shouldRemember(sel, box: e.box) { sel.memory.remember(e.vector, box: e.box, at: now) }
             sel.memory.guess = sel.votes.top
             sel.lastEmbeddingAt = now
@@ -424,7 +521,8 @@ final class SceneCoordinator {
         let detection = track?.detection
         if let d = detection, isPerson(d) { return }   // jamais de vecteur de personne
         let wide = EmbeddingScheduler.isWide(requested: e.box, reference: track?.box ?? e.box)
-        let view = recognitionView(e.vector, detector: detection, box: e.box, wide: wide)
+        let view = recognitionView(e.vector, detector: detection, box: e.box, wide: wide,
+                                   wideVector: wide ? nil : wideVector)
         var entry = cache[e.key] ?? LabelEntry(embedding: e.vector, box: wide ? (track?.box ?? e.box) : e.box,
                                                 time: now)
         if !wide {   // le cache garde le recadrage serré (reclassement, ré-identification)
@@ -474,12 +572,19 @@ final class SceneCoordinator {
         sel.contourRequestID = nil
         let box = s.box.clampedToUnit()
         guard s.contour.count >= 3, box.width > 1e-4, box.height > 1e-4, box.area <= 0.85 else { return }
+        // v0.5 : la segmentation est asynchrone — le masque vient d'une image PASSÉE (`captured`) : il est comparé
+        // à la boîte de cette image-là, et le contour vivant le replace directement à la position actuelle.
+        let captured = segmentationTime(s.id)
+        let reference = captured.flatMap { historicalBox(id: sel.id, at: $0) } ?? sel.box
         // Masque du fond ou de la main (IoU faible avec la boîte suivie) : refusé.
         let minIoU = sel.contour.isEmpty ? 0.15 : 0.3
-        guard box.iou(sel.box) >= minIoU else { return }
-        // Points absolus calculés sur cette image : référence = boîte suivie de cette même image.
-        sel.contour.setContour(s.contour, box: sel.box, now: now)
+        guard box.iou(reference) >= minIoU else { return }
+        // Points absolus calculés sur l'image segmentée : référence = boîte suivie de cette même image.
+        sel.contour.setContour(s.contour, box: reference, now: now)
         sel.contourSource = s.source
+        if let t = captured, live?.liveTargetID == sel.id {
+            live?.setKeyframe(id: sel.id, contour: s.contour, captureTime: t)
+        }
     }
 
     // MARK: Sélection
@@ -526,6 +631,7 @@ final class SceneCoordinator {
 
     func clearSelection() {
         if selection?.visionTrackID != nil { stopVisionTracking() }
+        live?.clearTarget()      // v0.5
         selection = nil
         pending = nil
         if teachingSession != nil {
@@ -663,9 +769,15 @@ final class SceneCoordinator {
                 if hasContour && SelectionLock.handCoverage(of: sel.box, hands: handRegions) >= Self.contourHandCoverage {
                     return
                 }
-                let period = (!hasContour && sel.contourAttempts >= 4) ? Self.contourBackoff : Self.contourRefresh
-                let reshaped = hasContour && age >= Self.contourMinInterval && sel.contour.needsRefresh(for: sel.box)
-                guard age >= period || reshaped else { return }
+                if hasContour, let need = liveKeyframeNeed(sel) {
+                    // v0.5 : contour vivant — nouvelle image clé seulement si le suivi le demande (mouvement,
+                    // apparence, dérive, âge), au plus toutes les 0,35 s ; immobile : toutes les 3 s.
+                    guard need != .none, age >= Self.contourMinInterval else { return }
+                } else {
+                    let period = (!hasContour && sel.contourAttempts >= 4) ? Self.contourBackoff : Self.contourRefresh
+                    let reshaped = hasContour && age >= Self.contourMinInterval && sel.contour.needsRefresh(for: sel.box)
+                    guard age >= period || reshaped else { return }
+                }
             }
         }
         // Prompt : boîte suivie + point(s) positif(s) + articulations des mains proches en négatif.
@@ -960,8 +1072,13 @@ final class SceneCoordinator {
             if n != name && !alternatives.contains(n) { alternatives.append(n) }
             if alternatives.count == 3 { break }
         }
-        // Dernier contour replacé dans la boîte courante (fondu si un nouveau contour vient d'arriver).
-        let contour: [NPoint] = sel.isSearching ? [] : sel.contour.contour(in: sel.box, now: clock)
+        // Dernier contour replacé dans la boîte courante (fondu si un nouveau contour vient d'arriver) ; v0.5 : le
+        // contour vivant à l'instant de cette image s'il est disponible (suit la forme, pas seulement la boîte).
+        var contour: [NPoint] = sel.isSearching ? [] : sel.contour.contour(in: sel.box, now: clock)
+        if !sel.isSearching, let t = frameCaptureTime, !isStill, let frame = live?.frame(id: sel.id, at: t),
+           frame.contour.count >= 3 {
+            contour = frame.contour
+        }
         return SelectionInfo(trackID: sel.trackID, box: sel.box, name: name,
                              article: top?.article ?? "un objet", category: top?.category, usage: top?.usage,
                              confidence: top?.score ?? 0, source: top?.source ?? .detector,

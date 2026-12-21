@@ -121,3 +121,23 @@ pincement ne sélectionne pas ; la cible disparaît quand on regarde ailleurs ; 
 
 - Quota GitHub Actions macOS du dépôt privé épuisé le 20/12 : CI arrêtée ; dernière IPA testée : release `v0.3-beta`.
 - IPA ~160 Mo (trois modèles).
+
+---
+
+# v0.4 (20/12/2026) — sélection mains libres, lecture + IA locale, sous-titres, regard
+
+Retour terrain v0.3 : reconnaissance meilleure mais lente et « jamais sûre » ; contour faible ; pointer ne marche pas ;
+pincer puis lever la main « arrête de sélectionner » ; besoin de précision (« quel médicament ? »), de questions libres,
+de lecture de texte, de sous-titres de conversation, de suivi du regard.
+
+| Lot | v0.4 (détails : docs/v04/*.md) |
+|---|---|
+| Sélection | cause trouvée : pincement de secours déclenché en 0,13 s (doigts croisés en levant la main) → nouvelle sélection sur la table/le mur. Maintenant : pincer-maintenir 0,35 s, pointer du doigt 0,8 s, pincer dans le vide garde la sélection, sélection gelée sous la main (4 s), mémoire de ré-identification sans la main |
+| Contour | suit la boîte entre deux calculs, recalcul 1 s, fondu ; SAM 2 renvoie toujours un masque vide sur simulateur (même copié en Float32) → repli Vision ; état sur l'iPad inconnu (diagnostic nécessaire) |
+| Lecture + IA | OCR Vision (fr/en) sur l'objet ; IA Apple locale (FoundationModels, iOS 26, iPad M4) : identification précise à partir du texte lu, questions au clavier/à la voix, rappel « notice / pharmacien » affiché par l'app pour les médicaments ; iPhone 12 : texte lu + fiche seulement |
+| Reconnaissance | accumulation d'évidence multi-vues (provisoire → confirmé), veto du détecteur sûr (≥ 0,85), 2 recadrages tant que non confirmé ; tête « v3 » apprise en CI sur embeddings SigLIP de recadrages LVIS (images COCO à licence permissive), compatible avec le format v2 — résultats LVIS à venir |
+| Sous-titres | SpeechAnalyzer (iOS 26) / SFSpeechRecognizer sur l'appareil, fr-FR, voyant micro, rien d'enregistré, sans distinction des voix (choix vie privée), résumé de réunion déterministe + résumé IA locale |
+| Regard | ARKit monde + visage (caméra avant TrueDepth) : point regardé dans l'image arrière, calibration 5 points, fixation 1 s ou regarder + pincer ; précision attendue 2-5° (hypothèse) |
+
+CI (dépôt public `nexus-vision`, macOS 26) : 335 tests NexusCore, 0 échec ; app compilée du premier coup ; démo OK.
+Non mesuré : tout ce qui touche l'appareil (délais IA, OCR, sous-titres, regard, chauffe).

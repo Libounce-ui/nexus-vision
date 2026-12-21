@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26   # Xcode 26.x ; macos-latest pointe aussi vers macos-26 depuis juin 2026
-    timeout-minutes: 90
+    timeout-minutes: 120   # v0.5 ia-locale : 90 → 120 (compilation de MLX et de ses shaders Metal)
     defaults:
       run:
         shell: bash   # active « -eo pipefail » : un échec avant un `| tee` fait échouer l'étape
@@ -95,6 +95,13 @@ jobs:
           fi
           find "$M" -maxdepth 2 | sort
           du -sh "$M"/* 2>/dev/null || true
+
+      # v0.5 ia-locale — MLX compile des shaders .metal : Xcode 26 livre la chaîne Metal à part.
+      # Aucun modèle n'est téléchargé en CI (les poids ne sont récupérés que par l'app, sur accord).
+      - name: Chaîne d'outils Metal (MLX)
+        run: |
+          xcodebuild -showComponent MetalToolchain || xcodebuild -downloadComponent MetalToolchain
+          xcrun -f metal || echo "::warning::compilateur metal introuvable"
 
       - name: Générer le projet Xcode (XcodeGen)
         run: |
@@ -177,7 +184,7 @@ jobs:
             --notes "IPA non signée compilée depuis ${GITHUB_SHA::7}. À installer avec AltStore (voir docs/INSTALL_ALTSTORE.md)."
 
       - name: Essai de lancement sur simulateur iPad (sans caméra)
-        timeout-minutes: 60
+        timeout-minutes: 75   # v0.5 ia-locale : 60 → 75 (MLX recompilé pour le simulateur)
         run: |
           set -x
           xcodebuild -project NexusVision.xcodeproj -scheme NexusVision -configuration Debug \
@@ -217,6 +224,21 @@ jobs:
           launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo -NexusCaptionsSummary; sleep 9; shoot "$DEV" 7-ipad-resume-reunion
           lim 30 xcrun simctl terminate "$PHONE" $BID || true
           launch "$PHONE" $BID -NexusDemo -NexusCaptionsDemo -NexusCaptionsPanel; sleep 9; shoot "$PHONE" 8-iphone-transcription
+          # 3c) v0.5 système : accueil, applis ouvertes, plusieurs applis à l'écran, centre de contrôle, suggestion
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusHome; sleep 8; shoot "$DEV" 9-ipad-accueil; alive "$DEV" "accueil"
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusSwitcher; sleep 8; shoot "$DEV" 10-ipad-applis-ouvertes; alive "$DEV" "applis ouvertes"
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo -NexusWindows; sleep 9; shoot "$DEV" 11-ipad-multi-applis; alive "$DEV" "multi-applis"
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusControlCenter; sleep 8; shoot "$DEV" 12-ipad-centre-controle; alive "$DEV" "centre de contrôle"
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusSpeechDemo; sleep 9; shoot "$DEV" 13-ipad-suggestion; alive "$DEV" "suggestion"
+          lim 30 xcrun simctl terminate "$PHONE" $BID || true
+          launch "$PHONE" $BID -NexusDemo -NexusHome; sleep 8; shoot "$PHONE" 14-iphone-accueil; alive "$PHONE" "accueil iPhone"
+          lim 30 xcrun simctl terminate "$PHONE" $BID || true
+          launch "$PHONE" $BID -NexusDemo -NexusWindows; sleep 8; shoot "$PHONE" 15-iphone-fenetre; alive "$PHONE" "fenêtre iPhone"
           lim 30 xcrun simctl terminate "$DEV" $BID || true
           lim 30 xcrun simctl terminate "$PHONE" $BID || true
           # 4) Vraies photos : pipeline complet (détecteur YOLOX, mains, contour) + capture diagnostic automatique

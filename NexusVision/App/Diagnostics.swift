@@ -57,6 +57,12 @@ struct DiagnosticGaze: Codable {
     var forwarded: Int
     var skipped: Int
     var conversionMs: Double
+    // v0.5 regard — précision et conditions (aucune donnée du visage, aucun point regardé).
+    var accuracyDeg: Double? = nil
+    var placementIssue: String? = nil
+    var implicitSamples: Int? = nil
+    var faceUpdateHz: Double? = nil
+    var device: String? = nil
 }
 
 /// État de la reconnaissance en vocabulaire ouvert (aucun vecteur).

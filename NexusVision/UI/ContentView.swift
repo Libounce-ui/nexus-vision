@@ -30,7 +30,9 @@ struct ContentView: View {
                 PermissionDeniedView()
                     .transition(.opacity)
             case .running, .stopped:
-                MainHUDView()
+                // v0.5 système : la coquille « OS » héberge MainHUDView (la Vision) et ajoute accueil,
+                // applis ouvertes, fenêtres, centre de contrôle, suggestions et raccourcis.
+                SystemRootView()
                     .transition(.opacity)
             }
         }
@@ -88,6 +90,11 @@ struct MainHUDView: View {
             ZStack {
                 cameraLayer(safeInsets: outer.safeAreaInsets)
 
+                // v0.5 navigateur : fenêtres web flottantes, au-dessus de l'image et sous le chrome du HUD.
+                if model.phase == .running {
+                    BrowserLayer(controller: model.browser)
+                }
+
                 if model.phase == .running {
                     hud
                         .transition(.opacity)
@@ -117,6 +124,9 @@ struct MainHUDView: View {
         .animation(.easeOut(duration: 0.2), value: typingCompact)
         .animation(.easeOut(duration: 0.25), value: model.toastMessage)
         .animation(.easeInOut(duration: 0.25), value: model.gazeActive)
+        // v0.5 navigateur : raccourcis du clavier Bluetooth (actions par défaut) et « Lire le texte » au clavier (⇧⌘R).
+        .onAppear { KeyboardShortcuts.shared.attach(model: model) }
+        .onReceive(KeyboardShortcuts.shared.readTextRequests) { _ in showReadText = true }
         .sheet(isPresented: $showSettings) {
             SettingsView()
                 .environmentObject(model)
@@ -211,7 +221,7 @@ struct MainHUDView: View {
     private var regularHUD: some View {
         ZStack {
             VStack(spacing: 10) {
-                TopStatusBar(compact: false)
+                SystemStatusSlot(compact: false)   // v0.5 système (TopStatusBar en interface v0.4)
                 floatingStatus
                 Spacer(minLength: 0)
             }
@@ -240,7 +250,7 @@ struct MainHUDView: View {
     /// iPhone portrait : tout empilé ; la saisie au clavier masque fiche et dock.
     private var portraitPhoneHUD: some View {
         VStack(spacing: 10) {
-            TopStatusBar(compact: true)
+            SystemStatusSlot(compact: true)   // v0.5 système (TopStatusBar en interface v0.4)
             floatingStatus
             if model.showPerformance && !typingCompact {
                 PerformancePanel(width: 300)
@@ -261,7 +271,7 @@ struct MainHUDView: View {
     private var landscapePhoneHUD: some View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 8) {
-                TopStatusBar(compact: true)
+                SystemStatusSlot(compact: true)   // v0.5 système (TopStatusBar en interface v0.4)
                 floatingStatus
                 if model.showPerformance && !consoleFocused {
                     PerformancePanel(width: 270)
@@ -308,19 +318,23 @@ struct MainHUDView: View {
     }
 
     private func console(maxLines: Int, showChips: Bool) -> some View {
-        ConsoleView(focused: $consoleFocused,
-                    expanded: consoleExpanded,
-                    maxLines: maxLines,
-                    showChips: showChips)
+        // v0.5 système : la console s'efface quand une fenêtre d'appli (assistant, navigateur) est affichée.
+        SystemConsoleSlot {
+            ConsoleView(focused: $consoleFocused,
+                        expanded: consoleExpanded,
+                        maxLines: maxLines,
+                        showChips: showChips)
+        }
     }
 
     private func dock(axis: Axis, compact: Bool) -> some View {
-        ControlDock(axis: axis,
-                    compact: compact,
-                    onDiagnostic: { confirmDiagnostic = true },
-                    onSettings: { showSettings = true },
-                    onTeach: { showTeach = true },
-                    onReadText: { showReadText = true })
+        // v0.5 système : dock du système (ControlDock en interface v0.4), mêmes actions.
+        SystemDockSlot(axis: axis,
+                       compact: compact,
+                       onDiagnostic: { confirmDiagnostic = true },
+                       onSettings: { showSettings = true },
+                       onTeach: { showTeach = true },
+                       onReadText: { showReadText = true })
     }
 
     private var toastLayer: some View {
@@ -391,6 +405,7 @@ struct MainHUDView: View {
                         let distance = hypot(value.translation.width, value.translation.height)
                         if distance < tapThreshold {
                             let p = mapper.normalized(fromViewPoint: NPoint(value.location))
+                            model.gaze.noteTouchSelection(imagePoint: p) // v0.5 regard : affinage implicite (sans effet hors mode Regard)
                             model.selectAt(normalized: p)
                         } else {
                             let viewRect = NRect(corner: NPoint(value.startLocation), corner: NPoint(value.location))

@@ -18,5 +18,7 @@ struct NexusVisionApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Theme.cyan)
         }
+        // v0.5 navigateur : menus « Navigateur » / « Assistant » (raccourcis du clavier, liste ⌘ sur iPad).
+        .commands { NexusKeyboardCommands() }
     }
 }

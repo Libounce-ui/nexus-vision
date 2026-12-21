@@ -283,6 +283,10 @@ struct ControlDock: View {
                            color: Theme.text,
                            action: onReadText)
             }
+            // v0.5 navigateur : fenêtres web flottantes (iPad ; sur iPhone : Réglages › Navigateur ou ⌘B).
+            if !compact {
+                BrowserDockButton(controller: model.browser)
+            }
             if !compact {
                 DockButton(systemName: model.isSavingDiagnostic ? "hourglass" : "doc.text.magnifyingglass",
                            label: "Capture diagnostic : enregistrer l'image et l'analyse",
