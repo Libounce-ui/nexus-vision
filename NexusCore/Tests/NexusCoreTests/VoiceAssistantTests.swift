@@ -217,7 +217,7 @@ final class AssistantPromptingTests: XCTestCase {
         let p = AssistantPrompting.prompt(question: String(repeating: "pourquoi ", count: 100), context: ctx,
                                           limits: limits)
         XCTAssertLessThanOrEqual(p.count, 1_500)
-        XCTAssertFalse(p.contains("PAROLES ENTENDUES"))
+        XCTAssertFalse(p.contains("<<< PAROLES ENTENDUES"))   // les consignes citent le nom du bloc
         XCTAssertTrue(p.contains("Demande : "))
         // Question bornée à 300 caractères (+ « … »).
         let question = p.components(separatedBy: "Demande : ").last ?? ""
