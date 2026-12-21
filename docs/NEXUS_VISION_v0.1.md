@@ -141,3 +141,23 @@ de lecture de texte, de sous-titres de conversation, de suivi du regard.
 
 CI (dépôt public `nexus-vision`, macOS 26) : 335 tests NexusCore, 0 échec ; app compilée du premier coup ; démo OK.
 Non mesuré : tout ce qui touche l'appareil (délais IA, OCR, sous-titres, regard, chauffe).
+
+---
+
+# v0.5 (21/12/2026) — IA locale, assistant « Nexus », navigateur aux mains, interface système
+
+Retour terrain v0.4 : regard « pas exactement là où je regarde » ; contour qui traîne quand on bouge ; IA Apple
+indisponible pour l'utilisateur (et absente de l'iPhone 12) ; sous-titres : mots mal compris et retard ; demandes :
+navigateur piloté aux mains, clavier Bluetooth, assistant vocal permanent (inspiration : OpenAI Skydive, qui n'est
+qu'une fonction ChatGPT pour Mac, payante, sans API et indisponible dans l'UE → équivalent local), interface « OS »
+plutôt qu'« appli de test ».
+
+| Lot | v0.5 (détails : docs/v05/*.md) |
+|---|---|
+| IA locale | MLX Swift (MIT) ; **Qwen3-VL-2B-Instruct 4 bits** (Apache-2.0, 1,8 Go, voit l'image) par défaut sur iPad, **Qwen3-1.7B 4 bits** (Apache-2.0, 980 Mo, texte) par défaut sur iPhone 12 ; téléchargés sur accord depuis Hugging Face (révision et SHA-256 épinglés), hors ligne ensuite ; IA Apple utilisée si disponible ; écartés pour licence : Qwen2.5-VL, FastVLM, LFM2-VL, Gemma |
+| Voix | micro partagé (AudioHub) ; sous-titres Apple plus rapides (résultats rapides, bandeau non animé) + **correction Whisper** sur l'appareil (WhisperKit, MIT ; large-v3-turbo ~627 Mo iPad, small ~487 Mo iPhone, téléchargé sur accord) ; **assistant « Nexus »** : mot d'éveil tolérant, appui maintenu ou pincement pouce-majeur, commandes déterministes avant l'IA, contexte borné (objets, sélection, regard, texte lu, sous-titres, image), réponse parlée interruptible, rien d'enregistré, voyant micro |
+| Regard | cause : correction affine unique sur 5 points mêlant œil et tête (erreur simulée 4-6° dès que la tête ou la distance bouge), caméra arrière mal placée, fenêtre ignorée, ~20 Hz ; maintenant : correction angulaire dans le repère de la tête + géométrie exacte, placement guidé (30-45 cm iPad), 9/13 cibles avec fixation, vérification sur 5 cibles (précision affichée), affinage implicite borné, filtre fixation/saccade, magnétisme vers l'objet, cercle d'incertitude ; précision attendue 1,5-2,5° (hypothèse) |
+| Contour | cause : SAM 2 bloquait l'analyse (~0,3-0,4 s/s) et le contour ne suivait que la boîte à 15 Hz (retard estimé 120-180 ms) ; maintenant : SAM asynchrone, suivi du masque à chaque image (flux optique épars, similitude robuste), prédiction, overlay 60 Hz ; SAM relu contre la spec (pas d'erreur trouvée), sorties dégénérées détectées et compteurs ajoutés |
+| Reconnaissance | fusion des probabilités serré + large ×1,4 (poids 0,7), recette mesurée sur LVIS : top-1 38,5 % contre 35,4 % ; vocabulaire v2 conservé (tête v3 : +1,1 point global mais −2,6 points sur les grosses boîtes → non publiée) |
+| Navigateur + clavier | fenêtres web flottantes (WKWebView) : curseur à l'index, pincer = clic, saisir la barre = déplacer, deux mains = taille + perspective ; DuckDuckGo par défaut ; données des sites non persistantes par défaut, caméra/micro refusés aux sites ; raccourcis Bluetooth (⌘L, ⌘T, ⌘W, ⌘R, ⇧⌘A assistant, ⇧⌘C sous-titres, ⇧⌘R lire le texte…) |
+| Interface système | accueil, sélecteur d'applis, centre de contrôle, fenêtres (2 sur iPad), suggestions locales limitées et désactivables, gestes système (main ouverte), outils de développement rangés dans « Développeur », interface v0.4 en repli |

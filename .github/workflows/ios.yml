@@ -196,7 +196,35 @@ jobs:
           BID=dev.nexusos.vision
           mkdir -p shots
           # Vérifie que l'app tourne encore (sortie capturée d'abord : `grep -q` + pipefail donne de faux échecs).
-          alive() { local l; l=$(xcrun simctl spawn "$1" launchctl list); echo "$l" | grep -q "$BID" || { echo "::error::L'app s'est arrêtée ($2)"; exit 1; }; }
+          # v0.5 : un arrêt n'interrompt plus la série (rapport de plantage récupéré) ; échec signalé à la fin.
+          FAILS=""
+          crashlog() {
+            local f; f=$(ls -t ~/Library/Logs/DiagnosticReports/NexusVision* 2>/dev/null | head -1)
+            [ -n "$f" ] || { echo "aucun rapport de plantage NexusVision"; return 0; }
+            cp "$f" "shots/plantage-$(echo "$1" | tr ' /' '__').ips" || true
+            python3 - "$f" <<'PY' || head -c 6000 "$f"
+          import json, sys
+          raw = open(sys.argv[1]).read()
+          body = json.loads(raw[raw.index("\n") + 1:])
+          imgs = body.get("usedImages", [])
+          print("exception :", body.get("exception"))
+          print("terminaison :", body.get("termination"))
+          for k in ("asi", "lastExceptionBacktrace"):
+              if k in body: print(k, ":", str(body[k])[:1500])
+          for t in body.get("threads", []):
+              if t.get("triggered"):
+                  for fr in t.get("frames", [])[:40]:
+                      im = imgs[fr.get("imageIndex", 0)].get("name", "?") if imgs else "?"
+                      print("  ", im, fr.get("symbol", "?"), fr.get("sourceFile", ""), fr.get("sourceLine", ""))
+          PY
+          }
+          alive() {
+            local l; l=$(xcrun simctl spawn "$1" launchctl list)
+            echo "$l" | grep -q "$BID" && return 0
+            echo "::error::L'app s'est arrêtée ($2)"; FAILS="$FAILS | $2"; crashlog "$2"
+            # Journal de l'app (dernières lignes) pour comprendre un arrêt sans rapport.
+            lim 60 xcrun simctl spawn "$1" log show --last 2m --style compact --predicate 'process == "NexusVision"' 2>/dev/null | tail -40 || true
+          }
           # Garde-fous : sur les runners du dépôt public, `simctl launch` s'est déjà bloqué > 1 h.
           lim() { local s=$1; shift; perl -e 'alarm shift @ARGV; exec @ARGV' "$s" "$@"; }
           launch() { lim 120 xcrun simctl launch --terminate-running-process "$@" || echo "::warning::lancement bloqué ou échoué : $*"; }
@@ -289,6 +317,7 @@ jobs:
               print("   perf", st.get("name"), "p50", round(float(st.get("p50", 0)), 1), "ms")
           PY
           done
+          [ -z "$FAILS" ] || { echo "::error::arrêts de l'app :$FAILS"; exit 1; }
       - name: Captures du simulateur
         if: always()
         uses: actions/upload-artifact@v4
