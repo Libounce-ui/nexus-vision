@@ -554,7 +554,11 @@ public struct EmbeddingScheduler: Equatable, Sendable {
     /// Rafraîchissement anticipé si la boîte a changé (IoU < 0,7).
     public var changedRefresh: Double = 0.4
     /// Recadrage large ajouté tant que la sélection non confirmée a moins de vues que cela.
-    public var wideViews: Int = 3
+    /// v0.5 : 6 (au lieu de 3) — le large n'est plus une vue à part mais fusionné avec le serré de la même
+    /// image (`OpenVocabClassifier.fusedView`, + 3 points de top-1 mesurés sur LVIS) : une paire = une vue.
+    public var wideViews: Int = 6
+    /// v0.5 : la sélection confirmée est rafraîchie par une paire serré + large (fusionnée) plutôt qu'un serré seul.
+    public var wideOnConfirmedRefresh = true
 
     public init() {}
 
@@ -597,7 +601,10 @@ public struct EmbeddingScheduler: Equatable, Sendable {
             let interval = urgent ? 0 : confirmedSelectionInterval
             guard age(c) >= interval else { continue }
             add(c, .tight)
-            if c.state != .confirmed && !c.teaching && c.views < wideViews { add(c, .wide) }
+            if !c.teaching && ((c.state != .confirmed && c.views < wideViews)
+                               || (c.state == .confirmed && wideOnConfirmedRefresh)) {
+                add(c, .wide)
+            }
         }
         for c in candidates where c.role == .reidentification { add(c, .tight) }
 

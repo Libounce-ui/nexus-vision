@@ -4,7 +4,7 @@
 //
 //  Petit panneau en verre (réglage « Panneau Performance ») : temps de chaque étage (dernier et
 //  95e centile, en ms) d'après `perf.stages`, niveau de charge de l'ordonnanceur (Plein régime /
-//  Réduit / Minimal), conseils, plus i/s, chauffe et mouvement.
+//  Réduit / Minimal), conseils, plus i/s, chauffe et mouvement ; v0.5 : ligne contour vivant + SAM 2.
 //
 
 import SwiftUI
@@ -58,6 +58,13 @@ struct PerformancePanel: View {
             .font(.hud(.caption2, weight: .medium))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
+
+            // v0.5 : contour vivant (coût du suivi par image, images tenues) et segmentation (SAM 2 / Vision).
+            Label(model.liveContour.statusLine, systemImage: "scribble.variable")
+                .font(.hud(.caption2))
+                .foregroundStyle(Theme.textDim)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
 
             if !perf.advice.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {

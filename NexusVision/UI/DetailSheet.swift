@@ -8,6 +8,8 @@
 //  aliments), suggestions de questions, champ question + dictée, indicateur « Sur l'appareil · hors ligne ».
 //  Tout est effacé à la fermeture ou au changement de sélection.
 //  `ReadTextButton` : bouton rond à placer dans le dock pour ouvrir le mode « Lire le texte ».
+//  v0.5 ia-locale : sans IA Apple, bouton « Télécharger le modèle… » (feuille de consentement), avancement
+//  du téléchargement, « Chargement du modèle en mémoire… », disponibilité revérifiée quand le modèle change.
 //
 
 import SwiftUI
@@ -29,6 +31,8 @@ struct DetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var question = ""
     @State private var showText = false
+    @ObservedObject private var localModels = LocalModelStore.shared   // v0.5 ia-locale
+    @State private var consentVariant: LocalModelVariant?   // v0.5 ia-locale
 
     private var isObjectMode: Bool { mode == .object }
 
@@ -41,6 +45,7 @@ struct DetailSheet: View {
                         if let notice = answers.availability.message {
                             availabilityBanner(notice, blocking: !answers.availability.isAvailable)
                         }
+                        localModelStatus   // v0.5 ia-locale
                         actions
                         if let notice = answers.safetyNotice {
                             SafetyNoticeCard(text: notice)
@@ -96,6 +101,57 @@ struct DetailSheet: View {
                 answers.begin(scope: .object(id))   // nouvel objet : conversation effacée
             } else {
                 dismiss()
+            }
+        }
+        // v0.5 ia-locale — modèle téléchargé, supprimé, chargé ou moteur changé : disponibilité revérifiée.
+        .onChange(of: localModels.machines) { _, _ in answers.refreshAvailability() }
+        .onChange(of: localModels.runtimeState) { _, _ in answers.refreshAvailability() }
+        .onChange(of: localModels.enginePreference) { _, _ in answers.refreshAvailability() }
+        .onChange(of: localModels.selectedVariantID) { _, _ in answers.refreshAvailability() }
+        .sheet(item: $consentVariant, onDismiss: {
+            let variant = localModels.selectedVariant
+            if case .awaitingConsent = localModels.machine(for: variant).phase { localModels.declineConsent(variant) }
+        }) { variant in
+            LocalModelConsentSheet(store: localModels, variant: variant) { consentVariant = nil }
+        }
+    }
+
+    // MARK: v0.5 ia-locale — modèle local
+
+    /// Bouton de téléchargement (si aucune IA n'est prête), avancement, chargement en mémoire.
+    @ViewBuilder
+    private var localModelStatus: some View {
+        let variant = localModels.selectedVariant
+        let machine = localModels.machine(for: variant)
+        if localModels.runtimeState == .loading && answers.availability.isAvailable {
+            Label("Chargement du modèle en mémoire… (quelques secondes, la première fois)", systemImage: "memorychip")
+                .font(.hud(.footnote, weight: .medium))
+                .foregroundStyle(Theme.textDim)
+        } else if localModels.isSupported && !answers.availability.isAvailable {
+            if machine.canRequestDownload {
+                Button {
+                    localModels.requestDownload(variant)
+                    consentVariant = variant
+                } label: {
+                    Label("Télécharger le modèle… (\(LocalModelFormat.bytes(variant.totalBytes)))",
+                          systemImage: "arrow.down.circle")
+                        .font(.hud(.subheadline, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                }
+                .nexusProminentButton()
+            } else if machine.canResume {
+                Button {
+                    localModels.resumeDownload(variant)
+                } label: {
+                    Label("Reprendre le téléchargement", systemImage: "arrow.clockwise.circle")
+                        .font(.hud(.subheadline, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                }
+                .nexusGlassButton()
+            } else if machine.isActive, let fraction = machine.fraction {
+                ProgressView(value: fraction)
+                    .tint(Theme.cyan)
+                    .accessibilityLabel("Téléchargement du modèle \(LocalModelFormat.percent(fraction))")
             }
         }
     }

@@ -229,11 +229,61 @@ public struct OpenVocabClassifier: Sendable {
     /// reconnus, hypothèse du détecteur. `weight` : qualité de la vue (`ViewQuality.weight`).
     public func view(_ embedding: [Float], detector: Detection?, taught: [TaughtObject],
                      weight: Double = 1) -> RecognitionView {
+        let header = viewHeader(embedding, detector: detector, taught: taught, weight: weight)
+        var v = header.view
+        guard let q = header.query else { return v }
+        let s = scored(q, detector: detector)
+        fillVocabulary(&v, probabilities: s.probabilities,
+                       top: topIndices(s.adjusted, excluded: s.excluded, limit: max(1, config.viewTopK)), sims: s.sims)
+        return v
+    }
+
+    /// v0.5 : vue FUSIONNÉE d'un recadrage serré et d'un recadrage large (× 1,4) du même objet, sur la même image :
+    /// p = (p_serré + w · p_large) / (1 + w), w = `wideWeight` (0,7). Recette mesurée sur LVIS v1 val (vocabulaire
+    /// v2, sans réentraînement) : top-1 38,5 % contre 35,4 % pour le serré seul. On fusionne les PROBABILITÉS
+    /// (pas les embeddings). Objets appris et similarités affichées : recadrage serré. Entrées classées par
+    /// probabilité fusionnée. Un des deux embeddings inutilisable → vue simple de l'autre (le large pondéré par
+    /// `min(1, wideWeight)`).
+    public func fusedView(tight: [Float], wide: [Float], detector: Detection?, taught: [TaughtObject],
+                          weight: Double = 1, wideWeight: Double = 0.7) -> RecognitionView {
+        let wideOK = EmbeddingMath.isUsable(wide) && wide.count == text.dim
+        let w = wideWeight.isFinite ? max(0, wideWeight) : 0
+        let header = viewHeader(tight, detector: detector, taught: taught, weight: weight)
+        var v = header.view
+        if let d = detector, Self.isPerson(d) { return v }
+        guard let q = header.query else {
+            // Serré inutilisable : le large seul, comme une vue large ordinaire.
+            return wideOK ? view(wide, detector: detector, taught: taught, weight: weight * min(1, w)) : v
+        }
+        let st = scored(q, detector: detector)
+        guard wideOK, w > 0 else {
+            fillVocabulary(&v, probabilities: st.probabilities,
+                           top: topIndices(st.adjusted, excluded: st.excluded, limit: max(1, config.viewTopK)),
+                           sims: st.sims)
+            return v
+        }
+        let sw = scored(EmbeddingMath.normalized(wide), detector: detector)
+        let n = min(st.probabilities.count, sw.probabilities.count)
+        var p = [Double](repeating: 0, count: n)
+        for i in 0..<n {
+            p[i] = st.excluded[i] ? 0 : (st.probabilities[i] + w * sw.probabilities[i]) / (1 + w)
+        }
+        var rank = [Float](repeating: 0, count: n)
+        for i in 0..<n { rank[i] = p[i] > 0 ? Float(log(p[i])) : -Float.greatestFiniteMagnitude }
+        fillVocabulary(&v, probabilities: p, top: topIndices(rank, excluded: st.excluded, limit: max(1, config.viewTopK)),
+                       sims: st.sims)
+        return v
+    }
+
+    /// En-tête commun des vues : qualité, seuils, hypothèse du détecteur, objets appris. `query` = embedding
+    /// normalisé, nil quand le vocabulaire ne doit pas être consulté (personne, embedding inutilisable).
+    private func viewHeader(_ embedding: [Float], detector: Detection?, taught: [TaughtObject],
+                            weight: Double) -> (view: RecognitionView, query: [Float]?) {
         var v = RecognitionView(weight: weight)
         v.thresholds = config.thresholds
         if let d = detector {
             v.detector = guess(forDetector: d)
-            if Self.isPerson(d) { return v }   // jamais de vocabulaire ni d'objet appris pour une personne
+            if Self.isPerson(d) { return (v, nil) }   // jamais de vocabulaire ni d'objet appris pour une personne
             if !Self.isProposal(d) {
                 v.detectorParent = Vocabulary.normalizedCOCO(d.label)
                 v.detectorSure = d.score.isFinite && d.score >= config.detectorVeto
@@ -241,20 +291,23 @@ public struct OpenVocabClassifier: Sendable {
                 v.detector = nil   // proposition : aucun indice
             }
         }
-        guard EmbeddingMath.isUsable(embedding) else { return v }
+        guard EmbeddingMath.isUsable(embedding) else { return (v, nil) }
         let query = EmbeddingMath.normalized(embedding)
         v.taught = taughtGuesses(query, taught: taught, limit: 3)
-        guard query.count == text.dim, usableCount > 0 else { return v }
+        guard query.count == text.dim, usableCount > 0 else { return (v, nil) }
+        return (v, query)
+    }
 
-        let s = scored(query, detector: detector)
-        let p = s.probabilities
+    /// Entrées (`top`, score = probabilité), masses des familles COCO présentes (et de celle du détecteur) et
+    /// masses de toutes les catégories.
+    private func fillVocabulary(_ v: inout RecognitionView, probabilities p: [Double], top: [Int], sims: [Float]) {
         let entries = vocabulary.entries
-        let top = topIndices(s.adjusted, excluded: s.excluded, limit: max(1, config.viewTopK))
-        v.entries = top.map { i in entryGuess(i, score: p[i], similarity: Double(s.sims[i]), source: .vocabulary) }
+        func sim(_ i: Int) -> Double { i < sims.count ? Double(sims[i]) : 0 }
+        v.entries = top.map { i in entryGuess(i, score: p[i], similarity: sim(i), source: .vocabulary) }
 
         var familyMass: [String: Double] = [:]
         var categoryMass: [String: Double] = [:]
-        for i in 0..<usableCount where p[i] > 0 {
+        for i in 0..<min(usableCount, p.count) where p[i] > 0 {
             if let parent = parents[i] { familyMass[parent, default: 0] += p[i] }
             categoryMass[entries[i].category, default: 0] += p[i]
         }
@@ -265,9 +318,8 @@ public struct OpenVocabClassifier: Sendable {
         for key in familyKeys {
             guard let fi = vocabulary.index(forCOCO: key), fi < usableCount else { continue }
             let mass = familyMass[key] ?? 0
-            v.families.append(entryGuess(fi, score: mass, similarity: Double(s.sims[fi]), source: .vocabulary))
+            v.families.append(entryGuess(fi, score: mass, similarity: sim(fi), source: .vocabulary))
         }
-        return v
     }
 
     // MARK: Détails

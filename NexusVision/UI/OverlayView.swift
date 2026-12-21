@@ -13,11 +13,15 @@
 //     en 0,35 s ; index pointé = rayon discret du bout du doigt vers l'objet visé + jauge (0,8 s) ;
 //   • retours : pincement (anneau qui se resserre, « Rien ici » en ambre), sélection en attente, rectangle
 //     tracé au doigt.
+//   • v0.5 (lot « contour ») : le contour de la sélection est relu à CHAQUE image d'écran (≤ 60 Hz) dans le suivi
+//     temps réel (`LiveContourEngine`), à l'instant de l'image affichée (retard de l'aperçu compensé) : il colle
+//     à l'objet sans attendre la publication du modèle (15 i/s).
 //  Les étiquettes en verre sont des vues SwiftUI à part (ObjectLabelsLayer).
 //  Toutes les conversions image → vue passent par AspectFillMapper.
 //
 
 import SwiftUI
+import QuartzCore
 import NexusCore
 
 /// Forme de la sélection à dessiner.
@@ -59,14 +63,47 @@ struct OverlayView: View {
 
     var body: some View {
         let snapshot = makeSnapshot()
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !snapshot.needsAnimation)) { timeline in
+        let live = liveTarget(snapshot)
+        // v0.5 : contour vivant → 60 Hz, et jamais en pause (suivre l'objet n'est pas une animation décorative).
+        TimelineView(.animation(minimumInterval: live != nil ? 1.0 / 60.0 : 1.0 / 30.0,
+                                paused: !snapshot.needsAnimation && live == nil)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
-                OverlayRenderer.draw(snapshot, in: ctx, size: size, time: t)
+                var frame = snapshot
+                if let l = live {
+                    frame.selection = Self.liveSelection(snapshot.selection, engine: l.engine, id: l.id,
+                                                         hostTime: CACurrentMediaTime())
+                }
+                OverlayRenderer.draw(frame, in: ctx, size: size, time: t)
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// v0.5 — suivi temps réel de la sélection courante (nil : pas de sélection suivie, cible perdue, démo, photo).
+    private func liveTarget(_ snapshot: OverlaySnapshot) -> (engine: LiveContourEngine, id: Int)? {
+        guard !LiveContourEngine.disabledByLaunch, let id = model.currentSelectionID,
+              let selection = snapshot.selection, !selection.searching else { return nil }
+        let engine = model.liveContour
+        guard engine.liveTargetID == id else { return nil }
+        return (engine, id)
+    }
+
+    /// v0.5 — sélection dessinée d'après le suivi temps réel : contour suivi ; sans contour encore connu, boîte
+    /// suivie et dernier contour publié recalé sur elle. Suivi périmé → sélection publiée telle quelle.
+    static func liveSelection(_ published: OverlaySelection?, engine: LiveContourEngine, id: Int,
+                              hostTime: Double) -> OverlaySelection? {
+        guard let base = published, !base.searching,
+              let frame = engine.frame(forDisplayAt: hostTime, id: id), frame.box.isValid else { return published }
+        if frame.contour.count >= 3 {
+            return OverlaySelection(box: frame.box, contour: frame.contour, searching: false)
+        }
+        var contour = base.contour
+        if contour.count >= 3, let box = base.box, box.isValid {
+            contour = SceneGeometry.mapContour(contour, from: box, to: frame.box)
+        }
+        return OverlaySelection(box: frame.box, contour: contour, searching: false)
     }
 
     private func makeSnapshot() -> OverlaySnapshot {

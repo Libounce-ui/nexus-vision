@@ -47,6 +47,7 @@ struct TopStatusBar: View {
             }
             ModeBadge()
             CaptionsMicIndicator(service: model.captions)
+            AssistantMicIndicator(assistant: model.voiceAssistant)   // v0.5 voix — témoin micro de l'assistant
             if !model.analysisEnabled {
                 Label("En pause", systemImage: "pause.fill")
                     .font(.hud(.caption, weight: .semibold))
@@ -282,6 +283,10 @@ struct ControlDock: View {
                            label: "Lire le texte de l'image",
                            color: Theme.text,
                            action: onReadText)
+            }
+            // v0.5 navigateur : fenêtres web flottantes (iPad ; sur iPhone : Réglages › Navigateur ou ⌘B).
+            if !compact {
+                BrowserDockButton(controller: model.browser)
             }
             if !compact {
                 DockButton(systemName: model.isSavingDiagnostic ? "hourglass" : "doc.text.magnifyingglass",

@@ -19,6 +19,12 @@
 //     sinon raycast ARKit sur plans estimés, sinon distance par défaut (2 m), projeté dans l'image arrière.
 //  Rien n'est enregistré.
 //
+//  v0.5 regard : chaque mesure porte aussi une `GazeObservation` (NexusCore) dans le repère de l'APPAREIL
+//  (origine caméra arrière, axes droite / bas de l'interface, z vers l'intérieur de l'écran) : milieu des yeux,
+//  rotation de la tête, direction brute du regard dans la tête. La calibration angulaire (GazeAngularModel) corrige
+//  cette direction ; en mode scène, la direction corrigée est utilisée pour la profondeur et la projection.
+//  Estimation de lumière activée (indice « peu de lumière » du placement guidé).
+//
 
 import Foundation
 import ARKit
@@ -65,6 +71,13 @@ struct GazeMeasurement {
     var imageSize: NSize
     /// Orientation d'interface utilisée pour cette mesure.
     var orientation: UIInterfaceOrientation
+    // v0.5 regard
+    /// Observation dans le repère de l'appareil (nil sans visage ou si la mesure est aberrante).
+    var observation: GazeObservation? = nil
+    /// Lumière ambiante estimée par ARKit (lumens, caméra arrière ; ~1000 = intérieur éclairé).
+    var lightIntensity: Double? = nil
+    /// Pixels de l'image transmise couverts par 1° près du centre (focale × tan 1°).
+    var pixelsPerDegree: Double? = nil
 }
 
 // MARK: - Source
@@ -127,6 +140,13 @@ final class GazeCameraSource: NSObject, ARSessionDelegate {
     /// Distance par défaut du point regardé quand rien n'est mesuré (m).
     var defaultDistance: Float = 2.0
 
+    /// v0.5 regard — correction angulaire du regard (calibration écran de l'orientation courante), appliquée
+    /// à la direction utilisée en mode scène. nil = direction ARKit brute.
+    var directionModel: GazeAngularModel? {
+        get { withLock { _directionModel } }
+        set { withLock { _directionModel = newValue } }
+    }
+
     // MARK: Diagnostic
 
     private(set) var depthEnabled = false
@@ -147,6 +167,7 @@ final class GazeCameraSource: NSObject, ARSessionDelegate {
     private var _forwarded = 0
     private var _skipped = 0
     private var _conversionMs = 0.0
+    private var _directionModel: GazeAngularModel?
 
     // arQueue uniquement.
     private let ciContext = CIContext(options: [.cacheIntermediates: false])
@@ -187,7 +208,7 @@ final class GazeCameraSource: NSObject, ARSessionDelegate {
     private func run(depth: Bool) {
         let config = ARWorldTrackingConfiguration()
         config.userFaceTrackingEnabled = true
-        config.isLightEstimationEnabled = false
+        config.isLightEstimationEnabled = true      // v0.5 regard : indice « peu de lumière »
         config.environmentTexturing = .none
         config.planeDetection = []          // les plans « estimés » du raycast n'en ont pas besoin
         if depth {
@@ -288,20 +309,58 @@ final class GazeCameraSource: NSObject, ARSessionDelegate {
         let invCam = camT.inverse
         guard let ray = Self.gazeRay(face: face, cameraTransform: camT) else { return m }
         let origin = ray.origin
-        let dir = ray.direction
+        var dir = ray.direction
 
         m.faceDistance = Double(simd_length(origin - gzXYZ(camT.columns.3)))
+        if let light = frame.lightEstimate?.ambientIntensity, light.isFinite {
+            m.lightIntensity = Double(light)
+        }
+        let fx = Double(camera.intrinsics.columns.0.x)
+        let sensorLong = Double(max(camera.imageResolution.width, camera.imageResolution.height))
+        let outLong = Double(max(imageSize.width, imageSize.height))
+        if fx > 0, sensorLong > 0 {
+            m.pixelsPerDegree = fx * (outLong / sensorLong) * tan(Double.pi / 180)
+        }
 
         // 1) Plan de l'appareil (z = 0 dans le repère caméra). Le visage est DERRIÈRE la caméra arrière (z > 0),
         //    le regard part vers l'avant de la caméra (z décroissant).
         let oc = gzXYZ(invCam * simd_float4(origin, 1))
         let dc = gzXYZ(invCam * simd_float4(dir, 0))
+        let axes = screenAxes(camera: camera, orientation: orientation, viewport: imageSize)
         if dc.z < -1e-4 {
             let t = -oc.z / dc.z
-            if t > 0, let axes = screenAxes(camera: camera, orientation: orientation, viewport: imageSize) {
+            if t > 0, let axes = axes {
                 let p = oc + t * dc
                 let x = Double(p.x), y = Double(p.y)
                 m.screenPlaneRaw = NPoint(x: x * axes.0.x + y * axes.1.x, y: x * axes.0.y + y * axes.1.y)
+            }
+        }
+
+        // v0.5 regard — observation dans le repère de l'appareil D = (droite, bas, vers l'écran) :
+        //   D = A · c, A = [[ax.x, ay.x, 0], [ax.y, ay.y, 0], [0, 0, −1]] (rotation propre : l'image a y vers le bas).
+        if let axes = axes {
+            let ax = axes.0, ay = axes.1
+            func toDevice(_ c: simd_float3) -> GazeVec3 {
+                let x = Double(c.x), y = Double(c.y)
+                return GazeVec3(x * ax.x + y * ay.x, x * ax.y + y * ay.y, -Double(c.z))
+            }
+            let faceInCamera = invCam * face.transform
+            let head = GazeMat3(columns: toDevice(gzXYZ(faceInCamera.columns.0)),
+                                toDevice(gzXYZ(faceInCamera.columns.1)),
+                                toDevice(gzXYZ(faceInCamera.columns.2)))
+            let dirFace = gzXYZ(face.transform.inverse * simd_float4(dir, 0))
+            let observation = GazeObservation(timestamp: frame.timestamp, eye: toDevice(oc), headRotation: head,
+                                              rawDirectionHead: GazeVec3(Double(dirFace.x), Double(dirFace.y),
+                                                                         Double(dirFace.z)),
+                                              blink: max(m.blinkLeft, m.blinkRight))
+            m.observation = observation
+            // Mode scène : direction corrigée par la calibration (D → caméra = Aᵀ, puis caméra → monde).
+            if let model = directionModel, let o = observation {
+                let d = o.head.apply(model.correctedDirection(o))
+                let cam = simd_float3(Float(ax.x * d.x + ax.y * d.y), Float(ay.x * d.x + ay.y * d.y), Float(-d.z))
+                let world = gzXYZ(camT * simd_float4(cam, 0))
+                let len = simd_length(world)
+                if len > 1e-5, len.isFinite { dir = world / len }
             }
         }
 

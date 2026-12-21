@@ -334,10 +334,15 @@ final class ViewQualityAndSchedulerTests: XCTestCase {
         let box = NRect(x: 0.2, y: 0.2, width: 0.2, height: 0.2)
         let unconfirmed = CropCandidate(key: 7, box: box, role: .selection, state: .provisional, views: 4,
                                         lastEmbeddingAt: 9.99)
-        XCTAssertEqual(s.plan([unconfirmed], now: 10, limit: 3).map { $0.kind }, [.tight], "à chaque image, sans large après 3 vues")
+        // v0.5 : paire serré + large (fusionnée en une vue) pendant les 6 premières vues, puis serré seul.
+        XCTAssertEqual(s.plan([unconfirmed], now: 10, limit: 3).map { $0.kind }, [.tight, .wide], "à chaque image, avec large")
+        var late = unconfirmed
+        late.views = 6
+        XCTAssertEqual(s.plan([late], now: 10, limit: 3).map { $0.kind }, [.tight], "sans large après 6 vues")
         let confirmed = CropCandidate(key: 7, box: box, role: .selection, state: .confirmed, views: 6, lastEmbeddingAt: 9.7)
         XCTAssertTrue(s.plan([confirmed], now: 10, limit: 3).isEmpty)
-        XCTAssertEqual(s.plan([confirmed], now: 10.6, limit: 3).count, 1)
+        XCTAssertEqual(s.plan([confirmed], now: 10.6, limit: 3).map { $0.kind }, [.tight, .wide], "rafraîchi par une paire")
+        XCTAssertEqual(s.plan([confirmed], now: 10.6, limit: 1).map { $0.kind }, [.tight])
         let teaching = CropCandidate(key: 7, box: box, role: .selection, state: .confirmed, views: 6,
                                      lastEmbeddingAt: 9.99, teaching: true)
         XCTAssertEqual(s.plan([teaching], now: 10, limit: 3).map { $0.kind }, [.tight])
@@ -345,5 +350,51 @@ final class ViewQualityAndSchedulerTests: XCTestCase {
         let moved = CropCandidate(key: 4, box: NRect(x: 0.5, y: 0.5, width: 0.2, height: 0.2), role: .track,
                                   state: .confirmed, views: 3, lastEmbeddingAt: 9.5, lastBox: box)
         XCTAssertEqual(s.plan([moved], now: 10, limit: 3).count, 1)
+    }
+
+    // MARK: v0.5 — fusion serré + large (probabilités, poids 0,7)
+
+    func testFusedViewAveragesProbabilities() {
+        let c = KitchenVocab.classifier(temperature: 10)
+        let tight = EmbeddingMath.normalized([0.6, 0.5, 0, 0, 0, 0])    // serré : plutôt « tasse »
+        let wide = EmbeddingMath.normalized([0.3, 0.9, 0, 0, 0, 0])     // large : nettement « mug »
+        let pt = try! XCTUnwrap(c.distribution(tight, detector: nil))
+        let pw = try! XCTUnwrap(c.distribution(wide, detector: nil))
+        let v = c.fusedView(tight: tight, wide: wide, detector: nil, taught: [], weight: 0.9)
+        XCTAssertEqual(v.weight, 0.9)
+        XCTAssertEqual(v.entries.count, KitchenVocab.entries.count)
+        for e in v.entries {
+            let i = try! XCTUnwrap(KitchenVocab.entries.firstIndex { $0.id == e.id })
+            XCTAssertEqual(e.score, (pt[i] + 0.7 * pw[i]) / 1.7, accuracy: 1e-9)
+        }
+        // Classement par probabilité fusionnée : le contexte fait basculer tasse → mug.
+        XCTAssertEqual(c.view(tight, detector: nil, taught: []).entries.first?.id, "cup")
+        XCTAssertEqual(v.entries.first?.id, "mug")
+        let familyMass = (0..<3).map { (pt[$0] + 0.7 * pw[$0]) / 1.7 }.reduce(0, +)
+        XCTAssertEqual(v.families.first { $0.id == "cup" }?.score ?? 0, familyMass, accuracy: 1e-9)
+        XCTAssertEqual(v.categories["Cuisine et vaisselle"] ?? 0,
+                       (0..<4).map { (pt[$0] + 0.7 * pw[$0]) / 1.7 }.reduce(0, +), accuracy: 1e-9)
+        // Poids du large réglable : 0 → serré seul.
+        XCTAssertEqual(c.fusedView(tight: tight, wide: wide, detector: nil, taught: [], wideWeight: 0),
+                       c.view(tight, detector: nil, taught: []))
+    }
+
+    func testFusedViewFallbacksAndPerson() {
+        let c = KitchenVocab.classifier(temperature: 10)
+        let tight = EmbeddingMath.normalized([0.6, 0.5, 0, 0, 0, 0])
+        let wide = EmbeddingMath.normalized([0.3, 0.9, 0, 0, 0, 0])
+        XCTAssertEqual(c.fusedView(tight: tight, wide: [], detector: nil, taught: []),
+                       c.view(tight, detector: nil, taught: []))
+        XCTAssertEqual(c.fusedView(tight: [], wide: wide, detector: nil, taught: []),
+                       c.view(wide, detector: nil, taught: [], weight: 0.7))
+        let person = Detection(classIndex: 0, label: "person", score: 0.9, box: NRect(x: 0, y: 0, width: 0.5, height: 0.9))
+        let pv = c.fusedView(tight: tight, wide: wide, detector: person, taught: [])
+        XCTAssertTrue(pv.entries.isEmpty)
+        XCTAssertTrue(pv.taught.isEmpty)
+        // Détecteur très sûr : les classes COCO écartées restent à 0 dans la fusion.
+        let bottleLike = EmbeddingMath.normalized([0.3, 0, 0, 0.95, 0, 0])
+        let sure = c.fusedView(tight: bottleLike, wide: bottleLike, detector: KitchenVocab.cup(0.9), taught: [])
+        XCTAssertFalse(sure.entries.contains { $0.id == "bottle" })
+        XCTAssertEqual(sure.entries.first?.parent, "cup")
     }
 }

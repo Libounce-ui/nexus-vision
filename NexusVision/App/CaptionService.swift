@@ -1,10 +1,15 @@
 //
 //  CaptionService.swift
-//  Nexus Vision v0.4
+//  Nexus Vision v0.4 (v0.5 voix : micro partagé, DictationTranscriber, correction Whisper)
 //
 //  Sous-titres en direct de ce qui se dit autour de l'utilisateur, entièrement sur l'appareil.
 //   • iOS 26 : SpeechAnalyzer + SpeechTranscriber (français), texte volatil (en cours) + finalisé,
-//     modèle de langue installé par AssetInventory si besoin (progression affichée).
+//     modèle de langue installé par AssetInventory si besoin (progression affichée). Sans SpeechTranscriber
+//     (appareil ancien, simulateur) : DictationTranscriber, du même framework (v0.5).
+//   • v0.5 : micro partagé (`AudioHub`) avec l'assistant vocal et la dictée ; modèle Apple gardé en mémoire
+//     entre deux séances ; option « Correction Whisper » (`SpeechRefining`) : le texte d'Apple s'affiche tout
+//     de suite, puis chaque phrase terminée est retranscrite par Whisper sur l'appareil et remplacée
+//     (NexusCore `HybridCaptionMerger`) ; l'audio récent n'est gardé qu'en RAM (30 s au plus).
 //   • iOS 17–25, ou moteur iOS 26 indisponible : SFSpeechRecognizer fr-FR avec
 //     `requiresOnDeviceRecognition = true` (jamais d'envoi serveur) ; requête relancée à chaque pause
 //     et avant la limite d'environ une minute, sans perdre le texte.
@@ -37,17 +42,38 @@ protocol CaptionEngine: AnyObject {
     func cancel()
 }
 
+/// v0.5 voix — résultat d'un moteur : texte de l'énoncé en cours (volatil, remplacé à chaque mise à jour) ou
+/// finalisé. Heures dans le repère du micro partagé (`AudioHub`, secondes « uptime »).
+struct CaptionEngineResult: Equatable {
+    var text: String
+    var start: Double
+    var end: Double
+    var isFinal: Bool
+    /// Mots horodatés si le moteur les donne (SpeechAnalyzer), sinon vide.
+    var words: [TimedSpeech]
+}
+
 @MainActor
 protocol CaptionEngineDelegate: AnyObject {
     func captionEngine(_ engine: any CaptionEngine, preparing message: String)
     /// Téléchargement du modèle de langue (0…1, nil si inconnu).
     func captionEngine(_ engine: any CaptionEngine, downloadProgress: Double?)
-    /// Temps en secondes depuis le début de la session de sous-titres.
-    func captionEngine(_ engine: any CaptionEngine, volatileText: String, start: Double, end: Double)
-    func captionEngine(_ engine: any CaptionEngine, finalText: String, start: Double, end: Double)
+    /// v0.5 : texte volatil ou finalisé, horodaté dans le repère du micro partagé.
+    func captionEngine(_ engine: any CaptionEngine, result: CaptionEngineResult)
     /// RMS linéaire du micro (0…1), ~20 fois par seconde.
     func captionEngine(_ engine: any CaptionEngine, level rms: Double)
     func captionEngineFailed(_ engine: any CaptionEngine, message: String)
+}
+
+/// v0.5 voix — correction des sous-titres par un second moteur sur l'appareil (Whisper, `SpeechModelManager`).
+@MainActor
+protocol SpeechRefining: AnyObject {
+    /// Correction activée par l'utilisateur et modèle installé.
+    var isRefinementActive: Bool { get }
+    /// Charge le modèle en arrière-plan (au démarrage des sous-titres).
+    func prepareRefinement()
+    /// Texte de l'audio (16 kHz mono), nil si échec. Appels traités l'un après l'autre.
+    func refine(_ samples: [Float]) async -> String?
 }
 
 enum CaptionError: LocalizedError {
@@ -125,6 +151,8 @@ final class CaptionService: ObservableObject {
     enum EngineKind: String {
         case none
         case speechAnalyzer
+        /// v0.5 : DictationTranscriber (iOS 26) quand SpeechTranscriber manque.
+        case dictation
         case legacy
         case simulation
 
@@ -132,6 +160,7 @@ final class CaptionService: ObservableObject {
             switch self {
             case .none: return "—"
             case .speechAnalyzer: return "SpeechAnalyzer (iOS 26, sur l'appareil)"
+            case .dictation: return "Dictée iOS 26 (DictationTranscriber, sur l'appareil)"
             case .legacy: return "Reconnaissance classique (sur l'appareil)"
             case .simulation: return "Simulation"
             }
@@ -198,6 +227,11 @@ final class CaptionService: ObservableObject {
     @Published private(set) var aiSummary: String?
     @Published private(set) var isSummarizing = false
     @Published private(set) var canSummarize = false
+    /// v0.5 : correction Whisper active pour la séance en cours.
+    @Published private(set) var isRefining = false
+    /// v0.5 : phrases corrigées par Whisper / gardées telles qu'Apple les a entendues (séance en cours).
+    @Published private(set) var refinedCount = 0
+    @Published private(set) var keptAppleCount = 0
 
     /// Vu-mètre (objet observable à part).
     let meter: CaptionMeter
@@ -241,9 +275,27 @@ final class CaptionService: ObservableObject {
         didSet { canSummarize = summarize != nil }
     }
 
-    /// Appelé juste avant d'ouvrir le micro : un seul usage du micro à la fois (ex. annuler la dictée
-    /// d'une question de AnswerService).
+    /// Appelé juste avant d'ouvrir le micro. v0.5 : le micro est partagé (`AudioHub`), plus besoin d'annuler la
+    /// dictée ; gardé pour compatibilité.
     var onWillStartMicrophone: (() -> Void)?
+
+    /// v0.5 voix — correction Whisper (nil : pas de correction).
+    weak var refiner: SpeechRefining?
+    /// v0.5 voix — chaque résultat brut du moteur (repère du micro partagé), AVANT filtrage : l'assistant y
+    /// cherche le mot « Nexus » sans ouvrir un second moteur de reconnaissance.
+    var onRecognizedSpeech: ((CaptionEngineResult) -> Void)?
+    /// v0.5 voix — vrai si le texte entendu est la voix de synthèse de l'app (non sous-titrée).
+    var isOwnVoice: ((String) -> Bool)?
+
+    /// v0.5 : un moteur de reconnaissance réel tourne (l'assistant peut écouter à travers lui).
+    var providesRecognition: Bool { isListening && !isSimulation && engine != nil }
+
+    /// v0.5 : fin récente du texte (finalisé et en cours), pour le contexte de l'assistant.
+    func recentText(maxCharacters: Int) -> String {
+        let text = transcript.plainText(timestamps: false, includeVolatile: true)
+        guard text.count > maxCharacters else { return text }
+        return String(text.suffix(maxCharacters))
+    }
 
     /// Bandeau visible : session en cours ou texte encore en mémoire.
     var isPresented: Bool { state != .idle || !transcript.isEmpty }
@@ -261,10 +313,11 @@ final class CaptionService: ObservableObject {
         return false
     }
 
-    /// Moteur iOS 26 disponible dans ce système (le modèle peut encore manquer).
+    /// Moteur iOS 26 disponible dans ce système (le modèle peut encore manquer). v0.5 : sans SpeechTranscriber,
+    /// DictationTranscriber (même framework) prend le relais.
     var modernEngineSupported: Bool {
         #if canImport(Speech)
-        if #available(iOS 26.0, *) { return SpeechTranscriber.isAvailable }
+        if #available(iOS 26.0, *) { return true }
         #endif
         return false
     }
@@ -281,12 +334,6 @@ final class CaptionService: ObservableObject {
         static let modern = "nexus.captions.modern.v1"
     }
 
-    private struct SavedSession {
-        let category: AVAudioSession.Category
-        let mode: AVAudioSession.Mode
-        let options: AVAudioSession.CategoryOptions
-    }
-
     private let defaults = UserDefaults.standard
     private var engine: (any CaptionEngine)?
     private var startTask: Task<Void, Never>?
@@ -295,10 +342,13 @@ final class CaptionService: ObservableObject {
     /// Change à chaque effacement : un résumé IA arrivé après l'effacement est ignoré.
     private var clearCount = 0
     private var sessionStartUptime: Double?
-    private var savedSession: SavedSession?
-    private var sessionActive = false
-    private var configuredMode: AVAudioSession.Mode = .measurement
     private var observers: [NSObjectProtocol] = []
+    // v0.5 — fusion Apple + Whisper (nil : pas de correction pendant cette séance).
+    private var merger: HybridCaptionMerger?
+    private var refineToken: AudioHubToken?
+    private var refineTimer: Timer?
+    private var refineSession = 0
+    private var pendingRefinements = 0
     private var resumeAfterInterruption = false
 
     // Résumé local mis en cache (recalculé seulement quand le texte finalisé change).
@@ -365,7 +415,8 @@ final class CaptionService: ObservableObject {
             await stopping?.stop()
             guard let self else { return }
             if let stopping, self.engine === stopping { self.engine = nil }
-            if !self.isStartingOrRunning { self.deactivateAudioSession() }
+            // v0.5 : le texte encore en attente de correction garde la version d'Apple.
+            if !self.isStartingOrRunning { self.endRefinement(commit: true) }
         }
     }
 
@@ -409,7 +460,7 @@ final class CaptionService: ObservableObject {
         demoPausedAt = nil
         resumeAfterInterruption = false
         state = .idle
-        deactivateAudioSession()
+        endRefinement(commit: false)
     }
 
     /// Passage en arrière-plan : tout est coupé et effacé (rien ne survit hors de l'écran).
@@ -502,47 +553,43 @@ final class CaptionService: ObservableObject {
             return
         }
 
-        // 2. Session audio partagée (compatible avec la synthèse vocale de l'assistant).
+        // 2. Micro partagé (AudioHub : session `.playAndRecord`, compatible avec la synthèse vocale).
         state = .preparing("Ouverture du micro…")
         onWillStartMicrophone?()
-        do {
-            try configureAudioSession()
-        } catch {
-            fail("Impossible d'ouvrir le micro : \(error.localizedDescription)")
-            return
-        }
         if sessionStartUptime == nil { sessionStartUptime = Self.uptime() }
-        let offset = sessionTime()
         let voiceProcessing = audioProfile == .conversation
+        // v0.5 — correction Whisper : seulement avec les moteurs iOS 26 (mots horodatés).
+        let refining = refiner?.isRefinementActive == true
+        if refining { refiner?.prepareRefinement() }
 
-        // 3. Moteur iOS 26, puis repli.
+        // 3. Moteur iOS 26 (SpeechTranscriber, sinon DictationTranscriber), puis repli.
         var modernProblem: String?
         if #available(iOS 26.0, *), preferModernEngine {
-            if SpeechTranscriber.isAvailable {
-                let modern = AnalyzerCaptionEngine(delegate: self, timeOffset: offset, voiceProcessing: voiceProcessing)
-                engine = modern
-                do {
-                    try await modern.start()
-                    guard gen == generation else {
-                        await modern.stop()
-                        return
-                    }
-                    engineKind = .speechAnalyzer
-                    didStartListening()
+            let kind: AnalyzerCaptionEngine.Kind = SpeechTranscriber.isAvailable ? .transcriber : .dictation
+            // Avec la correction Whisper, Apple vise la vitesse (Whisper corrige la précision ensuite).
+            let modern = AnalyzerCaptionEngine(delegate: self, kind: kind, voiceProcessing: voiceProcessing,
+                                               fastResults: refining, clientName: "sous-titres")
+            engine = modern
+            do {
+                try await modern.start()
+                guard gen == generation else {
+                    await modern.stop()
                     return
-                } catch {
-                    if engine === modern { engine = nil }
-                    modern.cancel()
-                    guard gen == generation else { return }
-                    modernProblem = Self.describe(error)
                 }
-            } else {
-                modernProblem = CaptionError.modernUnavailable.errorDescription
+                engineKind = kind == .transcriber ? .speechAnalyzer : .dictation
+                if refining { beginRefinement() }
+                didStartListening()
+                return
+            } catch {
+                if engine === modern { engine = nil }
+                modern.cancel()
+                guard gen == generation else { return }
+                modernProblem = Self.describe(error)
             }
         }
 
         state = .preparing("Reconnaissance classique…")
-        let legacy = LegacyCaptionEngine(delegate: self, timeOffset: offset, voiceProcessing: voiceProcessing)
+        let legacy = LegacyCaptionEngine(delegate: self, voiceProcessing: voiceProcessing, clientName: "sous-titres")
         engine = legacy
         do {
             try await legacy.start()
@@ -559,7 +606,6 @@ final class CaptionService: ObservableObject {
             if engine === legacy { engine = nil }
             legacy.cancel()
             guard gen == generation else { return }
-            deactivateAudioSession()
             fail(Self.describe(error))
         }
         #else
@@ -570,7 +616,7 @@ final class CaptionService: ObservableObject {
     private func didStartListening() {
         isListening = true
         state = .listening
-        inputName = AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName
+        inputName = AudioHub.shared.inputName ?? AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName
     }
 
     private func fail(_ message: String) {
@@ -583,46 +629,6 @@ final class CaptionService: ObservableObject {
         guard !isSimulation, state == .listening else { return }
         pause(reason: nil)
         start()
-    }
-
-    // MARK: - Session audio
-
-    /// `.playAndRecord` : le micro et la synthèse vocale (AVSpeechSynthesizer de AppModel) cohabitent.
-    /// Sortie forcée sur le haut-parleur (pas l'écouteur), AirPods / Bluetooth autorisés en entrée.
-    private func configureAudioSession() throws {
-        let session = AVAudioSession.sharedInstance()
-        if savedSession == nil {
-            savedSession = SavedSession(category: session.category, mode: session.mode, options: session.categoryOptions)
-        }
-        let mode: AVAudioSession.Mode = audioProfile == .room ? .measurement : .voiceChat
-        try session.setCategory(.playAndRecord, mode: mode, options: [.defaultToSpeaker, .allowBluetooth])
-        try session.setActive(true, options: [])
-        sessionActive = true
-        configuredMode = mode
-        inputName = session.currentRoute.inputs.first?.portName
-    }
-
-    /// Rend la session audio dans son état d'avant (la synthèse vocale retrouve sa configuration).
-    /// Si un autre module a reconfiguré la session entre-temps (dictée…), on n'y touche pas.
-    private func deactivateAudioSession() {
-        guard sessionActive || savedSession != nil else { return }
-        let session = AVAudioSession.sharedInstance()
-        let stillOurs = session.category == .playAndRecord && session.mode == configuredMode
-        guard stillOurs else {
-            sessionActive = false
-            savedSession = nil
-            inputName = nil
-            return
-        }
-        if sessionActive {
-            try? session.setActive(false, options: [.notifyOthersOnDeactivation])
-            sessionActive = false
-        }
-        if let saved = savedSession {
-            try? session.setCategory(saved.category, mode: saved.mode, options: saved.options)
-            savedSession = nil
-        }
-        inputName = nil
     }
 
     // MARK: - Interruptions et route audio
@@ -643,12 +649,7 @@ final class CaptionService: ObservableObject {
                 self?.handleRouteChange()
             }
         })
-        observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification,
-                                            object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.handleMediaServicesReset()
-            }
-        })
+        // v0.5 : la réinitialisation des services audio est gérée par AudioHub (micro recâblé pour tous).
     }
 
     private func handleInterruption(typeRaw: UInt?, optionsRaw: UInt?) {
@@ -673,17 +674,9 @@ final class CaptionService: ObservableObject {
     }
 
     private func handleRouteChange() {
-        guard sessionActive else { return }
-        // Le moteur se recâble seul (notification de configuration de AVAudioEngine) ; on met le nom à jour.
+        guard isListening else { return }
+        // AudioHub recâble le micro (notification de configuration de AVAudioEngine) ; on met le nom à jour.
         inputName = AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName
-    }
-
-    private func handleMediaServicesReset() {
-        sessionActive = false
-        savedSession = nil
-        guard !isSimulation, isStartingOrRunning else { return }
-        pause(reason: "Audio réinitialisé par le système")
-        start()
     }
 
     // MARK: - Horloge
@@ -844,14 +837,33 @@ extension CaptionService: CaptionEngineDelegate {
         state = .downloading(downloadProgress.map { min(1, max(0, $0)) })
     }
 
-    func captionEngine(_ engine: any CaptionEngine, volatileText: String, start: Double, end: Double) {
+    func captionEngine(_ engine: any CaptionEngine, result: CaptionEngineResult) {
         guard engine === self.engine else { return }
-        transcript.setVolatile(volatileText, start: start, end: end)
-    }
-
-    func captionEngine(_ engine: any CaptionEngine, finalText: String, start: Double, end: Double) {
-        guard engine === self.engine else { return }
-        transcript.commit(finalText, start: start, end: end)
+        onRecognizedSpeech?(result)
+        // v0.5 : la voix de synthèse de l'app (assistant) n'est pas sous-titrée.
+        if !result.text.isEmpty, let isOwnVoice, isOwnVoice(result.text) {
+            if !result.isFinal && merger == nil { transcript.clearVolatile() }
+            return
+        }
+        if merger != nil {
+            let words = result.words.isEmpty
+                ? [TimedSpeech(text: result.text, start: result.start, end: result.end)]
+                : result.words
+            if result.isFinal {
+                merger?.appleFinal(words, rangeEnd: result.end)
+            } else {
+                merger?.appleVolatile(words)
+            }
+            flushRefinement()
+            return
+        }
+        let s = sessionTime(fromHub: result.start)
+        let e = sessionTime(fromHub: result.end)
+        if result.isFinal {
+            transcript.commit(result.text, start: s, end: e)
+        } else {
+            transcript.setVolatile(result.text, start: s, end: e)
+        }
     }
 
     func captionEngine(_ engine: any CaptionEngine, level rms: Double) {
@@ -864,123 +876,129 @@ extension CaptionService: CaptionEngineDelegate {
         self.engine = nil
         engine.cancel()
         generation += 1
-        deactivateAudioSession()
+        endRefinement(commit: true)
         fail(message)
     }
 }
 
-// MARK: - Capture micro (AVAudioEngine)
+// MARK: - v0.5 voix : correction Whisper (fusion hybride)
 
-/// Mesure du niveau au plus toutes les 50 ms (utilisée seulement sur le fil audio).
-private final class CaptionLevelThrottle: @unchecked Sendable {
-    private var last: Double = 0
-    func shouldEmit() -> Bool {
-        let now = ProcessInfo.processInfo.systemUptime
-        guard now - last >= 0.05 else { return false }
-        last = now
-        return true
-    }
-}
-
-/// Micro via AVAudioEngine. Le bloc du tap tourne sur le fil audio temps réel : il ne touche à aucun objet
-/// @MainActor ; le niveau est renvoyé sur le fil principal.
-final class CaptionAudioCapture: @unchecked Sendable {
-    private let engine = AVAudioEngine()
-    private var configObserver: NSObjectProtocol?
-    private var onBuffer: (@Sendable (AVAudioPCMBuffer) -> Void)?
-    private var onLevel: (@MainActor (Double) -> Void)?
-    private var onConfigurationChange: (@MainActor () -> Void)?
-    private var voiceProcessing = false
-    private(set) var isRunning = false
-
-    func start(voiceProcessing: Bool,
-               onBuffer: @escaping @Sendable (AVAudioPCMBuffer) -> Void,
-               onLevel: @escaping @MainActor (Double) -> Void,
-               onConfigurationChange: @escaping @MainActor () -> Void) throws {
-        self.voiceProcessing = voiceProcessing
-        self.onBuffer = onBuffer
-        self.onLevel = onLevel
-        self.onConfigurationChange = onConfigurationChange
-        try startEngine()
-        if configObserver == nil {
-            // Changement de route (AirPods branchés / retirés…) : AVAudioEngine s'arrête et doit être recâblé.
-            configObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
-                                                                    object: engine, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    guard let self, self.isRunning else { return }
-                    self.onConfigurationChange?()
-                }
-            }
-        }
+extension CaptionService {
+    /// Heure du micro partagé → secondes depuis le début de la séance de sous-titres.
+    func sessionTime(fromHub t: Double) -> Double {
+        guard let start = sessionStartUptime, t.isFinite else { return 0 }
+        return max(0, t - start)
     }
 
-    /// Réinstalle le tap au nouveau format d'entrée (après un changement de configuration).
-    func restart() throws {
-        engine.stop()
-        engine.inputNode.removeTap(onBus: 0)
-        isRunning = false
-        try startEngine()
-    }
-
-    func stop() {
-        if let configObserver {
-            NotificationCenter.default.removeObserver(configObserver)
-            self.configObserver = nil
-        }
-        guard isRunning else { return }
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        isRunning = false
-    }
-
-    private func startEngine() throws {
-        let input = engine.inputNode
-        if input.isVoiceProcessingEnabled != voiceProcessing {
-            try? input.setVoiceProcessingEnabled(voiceProcessing)
-        }
-        let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { throw CaptionError.noMicrophone }
-        input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 2048, format: format,
-                         block: Self.makeTap(onBuffer: onBuffer, onLevel: onLevel))
-        engine.prepare()
+    fileprivate func beginRefinement() {
+        endRefinement(commit: true)
+        refineSession += 1
+        pendingRefinements = 0
+        merger = HybridCaptionMerger()
+        let session = refineSession
+        // Second abonnement au micro, sans tampon : activité vocale (segments) et fenêtre audio récente.
+        let client = AudioHub.Client(name: "correction", voiceProcessing: nil, keepsRecentAudio: true,
+                                     onActivity: { [weak self] event in
+                                         guard let self, self.refineSession == session else { return }
+                                         self.handleActivity(event)
+                                     })
         do {
-            try engine.start()
+            refineToken = try AudioHub.shared.attach(client)
         } catch {
-            input.removeTap(onBus: 0)
-            throw error
+            merger = nil
+            return
         }
-        isRunning = true
+        isRefining = true
+        refinedCount = 0
+        keptAppleCount = 0
+        refineTimer?.invalidate()
+        refineTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { _ = self?.flushRefinement() }
+        }
     }
 
-    private static func makeTap(onBuffer: (@Sendable (AVAudioPCMBuffer) -> Void)?,
-                                onLevel: (@MainActor (Double) -> Void)?) -> AVAudioNodeTapBlock {
-        let throttle = CaptionLevelThrottle()
-        return { buffer, _ in
-            onBuffer?(buffer)
-            guard let onLevel, throttle.shouldEmit() else { return }
-            let rms = CaptionAudioCapture.rms(buffer)
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    onLevel(rms)
-                }
+    /// Fin de la correction : `commit` → le texte en attente garde la version d'Apple ; sinon il est jeté.
+    fileprivate func endRefinement(commit: Bool) {
+        refineTimer?.invalidate()
+        refineTimer = nil
+        if let token = refineToken {
+            AudioHub.shared.detach(token)
+            refineToken = nil
+        }
+        refineSession += 1
+        pendingRefinements = 0
+        if commit, var m = merger {
+            for c in m.finishAll(now: AudioHub.shared.now) {
+                transcript.commit(c.text, start: sessionTime(fromHub: c.start), end: sessionTime(fromHub: c.end))
             }
+            transcript.clearVolatile()
+        }
+        merger = nil
+        isRefining = false
+    }
+
+    private func handleActivity(_ event: SpeechActivityEvent) {
+        guard merger != nil else { return }
+        switch event {
+        case .speechStarted(let at):
+            _ = merger?.speechStarted(at: at)
+        case .segment(let start, let end, _):
+            if let id = merger?.speechEnded(start: start, end: end, now: AudioHub.shared.now) {
+                requestRefinement(id: id, start: start, end: end)
+            }
+        case .discarded:
+            merger?.discardOpenWindow()
+        }
+        flushRefinement()
+    }
+
+    private func requestRefinement(id: Int, start: Double, end: Double) {
+        // Correction en retard (appareil lent) : on garde Apple plutôt que d'accumuler du retard.
+        guard let refiner, refiner.isRefinementActive, pendingRefinements < 2 else {
+            merger?.refinementFailed(id: id)
+            keptAppleCount += 1
+            return
+        }
+        let samples = AudioHub.shared.recentAudio(from: start, to: end)
+        guard samples.count >= Int(AudioHubTapState.recentSampleRate * 0.3) else {
+            merger?.refinementFailed(id: id)
+            return
+        }
+        pendingRefinements += 1
+        let session = refineSession
+        Task { [weak self] in
+            let text = await refiner.refine(samples)
+            guard let self, self.refineSession == session else { return }
+            self.pendingRefinements = max(0, self.pendingRefinements - 1)
+            if let text {
+                self.merger?.refined(id: id, text: text)
+            } else {
+                self.merger?.refinementFailed(id: id)
+            }
+            self.flushRefinement()
         }
     }
 
-    /// RMS du premier canal (0 si le format n'est pas en flottants).
-    static func rms(_ buffer: AVAudioPCMBuffer) -> Double {
-        guard let data = buffer.floatChannelData, buffer.frameLength > 0 else { return 0 }
-        let n = Int(buffer.frameLength)
-        let samples = data[0]
-        var sum: Float = 0
-        for i in 0..<n {
-            let s = samples[i]
-            sum += s * s
+    /// Ajoute ce qui est prêt à la transcription et affiche le reste comme texte en cours.
+    fileprivate func flushRefinement() {
+        guard merger != nil else { return }
+        let commits = merger?.flush(now: AudioHub.shared.now) ?? []
+        for c in commits {
+            transcript.commit(c.text, start: sessionTime(fromHub: c.start), end: sessionTime(fromHub: c.end))
         }
-        return Double((sum / Float(n)).squareRoot())
+        if let d = merger?.display {
+            transcript.setVolatile(d.text, start: sessionTime(fromHub: d.start), end: sessionTime(fromHub: d.end))
+        } else {
+            transcript.clearVolatile()
+        }
+        let refined = merger?.refinedCount ?? 0
+        let kept = merger?.keptAppleCount ?? 0
+        if refined != refinedCount { refinedCount = refined }
+        if kept != keptAppleCount { keptAppleCount = kept }
     }
 }
+
+// MARK: - v0.5 : micro partagé (AudioHub) — plus de capture propre à chaque moteur
 
 /// Conversion du format du micro (souvent 48 kHz) vers le format exigé par l'analyseur (sinon : aucun texte,
 /// aucune erreur). Utilisé uniquement sur le fil audio.
@@ -1019,17 +1037,53 @@ final class CaptionBufferConverter: @unchecked Sendable {
     }
 }
 
+/// v0.5 — origine et continuité du flux envoyé à l'analyseur (fil audio, verrou). L'heure 0 de l'analyseur
+/// correspond à l'heure (repère du hub) du premier tampon ; un trou (micro recâblé) est signalé à l'analyseur
+/// par `bufferStartTime`, sans jamais chevaucher le tampon précédent.
+final class AnalyzerFeedClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var originTime: Double?
+    private var nextSeconds: Double = 0
+
+    var origin: Double? {
+        lock.lock(); defer { lock.unlock() }
+        return originTime
+    }
+
+    /// Heure de début (secondes depuis l'origine) du tampon de `frames` échantillons pris à `hubTime`.
+    func startSeconds(hubTime: Double, frames: AVAudioFrameCount, sampleRate: Double) -> (seconds: Double, samples: Int64) {
+        lock.lock(); defer { lock.unlock() }
+        if originTime == nil { originTime = hubTime }
+        let rate = sampleRate > 0 ? sampleRate : 16_000
+        let desired = Int64(((hubTime - (originTime ?? hubTime)) * rate).rounded())
+        let next = Int64((nextSeconds * rate).rounded())
+        let start = max(desired, next)
+        nextSeconds = Double(start + Int64(frames)) / rate
+        return (Double(start) / rate, start)
+    }
+}
+
 #if canImport(Speech)
 
-// MARK: - Moteur iOS 26 : SpeechAnalyzer + SpeechTranscriber
+// MARK: - Moteur iOS 26 : SpeechAnalyzer + SpeechTranscriber (ou DictationTranscriber)
 
 @available(iOS 26.0, *)
 @MainActor
 final class AnalyzerCaptionEngine: CaptionEngine {
+    enum Kind {
+        /// SpeechTranscriber : le plus précis, appareils récents.
+        case transcriber
+        /// DictationTranscriber : compatible avec plus d'appareils (ponctuation, finalisations fréquentes).
+        case dictation
+    }
+
     private weak var delegate: CaptionEngineDelegate?
-    private let timeOffset: Double
+    private let kind: Kind
     private let voiceProcessing: Bool
-    private let capture = CaptionAudioCapture()
+    private let fastResults: Bool
+    private let clientName: String
+    private let clock = AnalyzerFeedClock()
+    private var hubToken: AudioHubToken?
     private var analyzer: SpeechAnalyzer?
     private var continuation: AsyncStream<AnalyzerInput>.Continuation?
     private var resultsTask: Task<Void, Never>?
@@ -1037,70 +1091,112 @@ final class AnalyzerCaptionEngine: CaptionEngine {
     private var stopped = false
     private var cancelled = false
 
-    init(delegate: CaptionEngineDelegate, timeOffset: Double, voiceProcessing: Bool) {
+    /// Mots que la reconnaissance doit savoir écrire (pris en compte par DictationTranscriber).
+    static let contextualStrings = ["Nexus", "Nexus Vision"]
+
+    init(delegate: CaptionEngineDelegate, kind: Kind, voiceProcessing: Bool, fastResults: Bool, clientName: String) {
         self.delegate = delegate
-        self.timeOffset = timeOffset
+        self.kind = kind
         self.voiceProcessing = voiceProcessing
+        self.fastResults = fastResults
+        self.clientName = clientName
     }
 
     func start() async throws {
-        guard SpeechTranscriber.isAvailable else { throw CaptionError.modernUnavailable }
         delegate?.captionEngine(self, preparing: "Préparation du français…")
-        guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "fr-FR")) else {
-            throw CaptionError.languageUnsupported
-        }
-        let transcriber = SpeechTranscriber(locale: locale,
-                                            transcriptionOptions: [],
-                                            reportingOptions: [.volatileResults],
-                                            attributeOptions: [.audioTimeRange])
-        try await ensureAssets(for: transcriber)
-        guard !stopped else { return }
-
-        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-            throw CaptionError.audioFormat
-        }
-        let analyzer = SpeechAnalyzer(modules: [transcriber])
-        self.analyzer = analyzer
-        let (stream, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
-        self.continuation = continuation
-
-        // Résultats : volatils (remplacés) puis finalisés, horodatés par leur plage audio.
-        resultsTask = Task { [weak self] in
-            do {
-                for try await result in transcriber.results {
-                    let text = String(result.text.characters)
-                    let start = CMTimeGetSeconds(result.range.start)
-                    let end = CMTimeGetSeconds(CMTimeRangeGetEnd(result.range))
-                    self?.deliver(text: text, start: start, end: end, isFinal: result.isFinal)
+        let french = Locale(identifier: "fr-FR")
+        let modules: [any SpeechModule]
+        switch kind {
+        case .transcriber:
+            guard SpeechTranscriber.isAvailable else { throw CaptionError.modernUnavailable }
+            guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: french) else {
+                throw CaptionError.languageUnsupported
+            }
+            // v0.4 : volatils seulement. v0.5 : `fastResults` (fenêtre de contexte réduite, texte plus rapide)
+            // quand Whisper corrige derrière ; sinon la précision prime.
+            let reporting: Set<SpeechTranscriber.ReportingOption> = fastResults
+                ? [.volatileResults, .fastResults]
+                : [.volatileResults]
+            let transcriber = SpeechTranscriber(locale: locale,
+                                                transcriptionOptions: [],
+                                                reportingOptions: reporting,
+                                                attributeOptions: [.audioTimeRange])
+            modules = [transcriber]
+            resultsTask = Task { [weak self] in
+                do {
+                    for try await result in transcriber.results {
+                        self?.deliver(text: result.text, range: result.range, isFinal: result.isFinal)
+                    }
+                } catch {
+                    self?.resultsFailed(error)
                 }
-            } catch {
-                self?.resultsFailed(error)
+            }
+        case .dictation:
+            guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: french) else {
+                throw CaptionError.languageUnsupported
+            }
+            let dictation = DictationTranscriber(locale: locale,
+                                                 contentHints: [],
+                                                 transcriptionOptions: [.punctuation],
+                                                 reportingOptions: [.volatileResults, .frequentFinalization],
+                                                 attributeOptions: [.audioTimeRange])
+            modules = [dictation]
+            resultsTask = Task { [weak self] in
+                do {
+                    for try await result in dictation.results {
+                        self?.deliver(text: result.text, range: result.range, isFinal: result.isFinal)
+                    }
+                } catch {
+                    self?.resultsFailed(error)
+                }
             }
         }
+        try await ensureAssets(for: modules)
+        guard !stopped else { return }
+
+        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: modules) else {
+            throw CaptionError.audioFormat
+        }
+        // v0.5 : modèle gardé en mémoire pour la durée de l'app (redémarrage des sous-titres sans rechargement),
+        // priorité « utilisateur » (le texte doit suivre la parole).
+        let analyzer = SpeechAnalyzer(modules: modules,
+                                      options: SpeechAnalyzer.Options(priority: .userInitiated,
+                                                                      modelRetention: .processLifetime))
+        self.analyzer = analyzer
+        let context = AnalysisContext()
+        context.contextualStrings[.general] = Self.contextualStrings
+        try? await analyzer.setContext(context)
+        let (stream, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
+        self.continuation = continuation
 
         try? await analyzer.prepareToAnalyze(in: format)
         guard !stopped else { return }
         try await analyzer.start(inputSequence: stream)
-        try capture.start(voiceProcessing: voiceProcessing,
-                          onBuffer: Self.makeFeeder(format: format, continuation: continuation),
-                          onLevel: { [weak self] rms in
-                              guard let self else { return }
-                              self.delegate?.captionEngine(self, level: rms)
-                          },
-                          onConfigurationChange: { [weak self] in
-                              self?.configurationChanged()
-                          })
+        hubToken = try AudioHub.shared.attach(AudioHub.Client(
+            name: clientName,
+            voiceProcessing: voiceProcessing ? true : (clientName == "sous-titres" ? false : nil),
+            onBuffer: Self.makeFeeder(format: format, continuation: continuation, clock: clock),
+            onLevel: { [weak self] rms in
+                guard let self else { return }
+                self.delegate?.captionEngine(self, level: rms)
+            },
+            onStopped: { [weak self] message in
+                self?.hubStopped(message)
+            }))
     }
 
     func stopCapture() {
-        capture.stop()
+        if let hubToken {
+            AudioHub.shared.detach(hubToken)
+            self.hubToken = nil
+        }
     }
 
     func stop() async {
         guard !stopped else { return }
         stopped = true
         progressTask?.cancel()
-        capture.stop()
+        stopCapture()
         continuation?.finish()
         continuation = nil
         guard let analyzer else {
@@ -1127,7 +1223,7 @@ final class AnalyzerCaptionEngine: CaptionEngine {
         cancelled = true
         stopped = true
         progressTask?.cancel()
-        capture.stop()
+        stopCapture()
         continuation?.finish()
         continuation = nil
         resultsTask?.cancel()
@@ -1141,8 +1237,8 @@ final class AnalyzerCaptionEngine: CaptionEngine {
 
     // MARK: Interne
 
-    private func ensureAssets(for transcriber: SpeechTranscriber) async throws {
-        let status = await AssetInventory.status(forModules: [transcriber])
+    private func ensureAssets(for modules: [any SpeechModule]) async throws {
+        let status = await AssetInventory.status(forModules: modules)
         switch status {
         case .installed:
             return
@@ -1151,7 +1247,7 @@ final class AnalyzerCaptionEngine: CaptionEngine {
         default:
             break
         }
-        guard let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) else { return }
+        guard let request = try await AssetInventory.assetInstallationRequest(supporting: modules) else { return }
         delegate?.captionEngine(self, downloadProgress: 0)
         let progress = request.progress
         progressTask = Task { [weak self] in
@@ -1170,15 +1266,39 @@ final class AnalyzerCaptionEngine: CaptionEngine {
         delegate?.captionEngine(self, preparing: "Modèle français installé.")
     }
 
-    private func deliver(text: String, start: Double, end: Double, isFinal: Bool) {
+    private func deliver(text: AttributedString, range: CMTimeRange, isFinal: Bool) {
         guard !cancelled else { return }
-        let s = start.isFinite ? start + timeOffset : timeOffset
-        let e = end.isFinite ? end + timeOffset : s
-        if isFinal {
-            delegate?.captionEngine(self, finalText: text, start: s, end: e)
-        } else {
-            delegate?.captionEngine(self, volatileText: text, start: s, end: e)
+        let origin = clock.origin ?? AudioHub.shared.now
+        let rangeStart = CMTimeGetSeconds(range.start)
+        let rangeEnd = CMTimeGetSeconds(CMTimeRangeGetEnd(range))
+        let s = rangeStart.isFinite ? origin + rangeStart : origin
+        let e = rangeEnd.isFinite ? origin + rangeEnd : s
+        let words = Self.timedWords(text, origin: origin)
+        let result = CaptionEngineResult(text: String(text.characters), start: s, end: max(s, e),
+                                         isFinal: isFinal, words: words)
+        delegate?.captionEngine(self, result: result)
+    }
+
+    /// Mots horodatés (attribut `audioTimeRange` de chaque morceau du texte) ; la ponctuation sans heure est
+    /// collée au mot précédent.
+    private static func timedWords(_ text: AttributedString, origin: Double) -> [TimedSpeech] {
+        var out: [TimedSpeech] = []
+        for run in text.runs {
+            let piece = String(text[run.range].characters).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !piece.isEmpty else { continue }
+            if let timeRange = run[AttributeScopes.SpeechAttributes.TimeRangeAttribute.self] {
+                let s = CMTimeGetSeconds(timeRange.start)
+                let e = CMTimeGetSeconds(CMTimeRangeGetEnd(timeRange))
+                if s.isFinite, e.isFinite {
+                    out.append(TimedSpeech(text: piece, start: origin + s, end: origin + e))
+                    continue
+                }
+            }
+            guard !out.isEmpty else { continue }
+            let glue = piece.first.map { ",.;:!?…)»".contains($0) } ?? false
+            out[out.count - 1].text += glue ? piece : " " + piece
         }
+        return out
     }
 
     private func resultsFailed(_ error: Error) {
@@ -1187,22 +1307,23 @@ final class AnalyzerCaptionEngine: CaptionEngine {
         delegate?.captionEngineFailed(self, message: "La transcription s'est arrêtée : \(CaptionService.describe(error))")
     }
 
-    private func configurationChanged() {
+    private func hubStopped(_ message: String) {
+        hubToken = nil
         guard !stopped else { return }
-        do {
-            try capture.restart()
-        } catch {
-            delegate?.captionEngineFailed(self, message: "Micro perdu après un changement audio : \(CaptionService.describe(error))")
-        }
+        delegate?.captionEngineFailed(self, message: message)
     }
 
     nonisolated private static func makeFeeder(format: AVAudioFormat,
-                                               continuation: AsyncStream<AnalyzerInput>.Continuation)
-        -> @Sendable (AVAudioPCMBuffer) -> Void {
+                                               continuation: AsyncStream<AnalyzerInput>.Continuation,
+                                               clock: AnalyzerFeedClock)
+        -> @Sendable (AVAudioPCMBuffer, Double) -> Void {
         let converter = CaptionBufferConverter(outputFormat: format)
-        return { buffer in
+        return { buffer, hubTime in
             guard let converted = converter.convert(buffer) else { return }
-            continuation.yield(AnalyzerInput(buffer: converted))
+            let rate = converted.format.sampleRate
+            let start = clock.startSeconds(hubTime: hubTime, frames: converted.frameLength, sampleRate: rate)
+            let time = CMTime(value: start.samples, timescale: CMTimeScale(max(1, rate.rounded())))
+            continuation.yield(AnalyzerInput(buffer: converted, bufferStartTime: time))
         }
     }
 }
@@ -1233,10 +1354,9 @@ final class CaptionRequestBox: @unchecked Sendable {
 @MainActor
 final class LegacyCaptionEngine: CaptionEngine {
     private weak var delegate: CaptionEngineDelegate?
-    private let timeOffset: Double
-    private let startUptime: Double
     private let voiceProcessing: Bool
-    private let capture = CaptionAudioCapture()
+    private let clientName: String
+    private var hubToken: AudioHubToken?
     private let box = CaptionRequestBox()
     private var recognizer: SFSpeechRecognizer?
     private var task: SFSpeechRecognitionTask?
@@ -1246,16 +1366,16 @@ final class LegacyCaptionEngine: CaptionEngine {
     private var consecutiveFailures = 0
     private var stopped = false
 
-    init(delegate: CaptionEngineDelegate, timeOffset: Double, voiceProcessing: Bool) {
+    init(delegate: CaptionEngineDelegate, voiceProcessing: Bool, clientName: String) {
         self.delegate = delegate
-        self.timeOffset = timeOffset
         self.voiceProcessing = voiceProcessing
-        self.startUptime = ProcessInfo.processInfo.systemUptime
-        self.policy = CaptionRotationPolicy(now: timeOffset)
+        self.clientName = clientName
+        self.policy = CaptionRotationPolicy(now: ProcessInfo.processInfo.systemUptime)
     }
 
+    /// v0.5 : repère du micro partagé (secondes « uptime »).
     private func now() -> Double {
-        timeOffset + ProcessInfo.processInfo.systemUptime - startUptime
+        ProcessInfo.processInfo.systemUptime
     }
 
     func start() async throws {
@@ -1270,15 +1390,23 @@ final class LegacyCaptionEngine: CaptionEngine {
         self.recognizer = recognizer
         beginRequest()
         do {
-            try capture.start(voiceProcessing: voiceProcessing,
-                              onBuffer: Self.makeAppender(box),
-                              onLevel: { [weak self] rms in
-                                  guard let self else { return }
-                                  self.delegate?.captionEngine(self, level: rms)
-                              },
-                              onConfigurationChange: { [weak self] in
-                                  self?.configurationChanged()
-                              })
+            hubToken = try AudioHub.shared.attach(AudioHub.Client(
+                name: clientName,
+                voiceProcessing: voiceProcessing ? true : (clientName == "sous-titres" ? false : nil),
+                onBuffer: Self.makeAppender(box),
+                onLevel: { [weak self] rms in
+                    guard let self else { return }
+                    self.delegate?.captionEngine(self, level: rms)
+                },
+                onRestart: { [weak self] in
+                    self?.configurationChanged()
+                },
+                onStopped: { [weak self] message in
+                    guard let self else { return }
+                    self.hubToken = nil
+                    guard !self.stopped else { return }
+                    self.delegate?.captionEngineFailed(self, message: message)
+                }))
         } catch {
             shutDown(finalize: false)
             throw error
@@ -1293,7 +1421,14 @@ final class LegacyCaptionEngine: CaptionEngine {
     func stopCapture() {
         tick?.invalidate()
         tick = nil
-        capture.stop()
+        detachHub()
+    }
+
+    private func detachHub() {
+        if let hubToken {
+            AudioHub.shared.detach(hubToken)
+            self.hubToken = nil
+        }
     }
 
     func stop() async {
@@ -1329,7 +1464,8 @@ final class LegacyCaptionEngine: CaptionEngine {
     /// Livre le texte courant comme finalisé (réplique terminée).
     private func finalizeCurrent() {
         guard !policy.text.isEmpty else { return }
-        delegate?.captionEngine(self, finalText: policy.text, start: policy.segmentStart, end: policy.segmentEnd)
+        delegate?.captionEngine(self, result: CaptionEngineResult(text: policy.text, start: policy.segmentStart,
+                                                                  end: policy.segmentEnd, isFinal: true, words: []))
         policy.reset(now: now())
     }
 
@@ -1350,7 +1486,8 @@ final class LegacyCaptionEngine: CaptionEngine {
                               errorDomain: String?, errorCode: Int?, errorMessage: String?) {
         guard !stopped, gen == generation else { return }
         if let text, policy.observe(text: text, now: now()), !policy.text.isEmpty {
-            delegate?.captionEngine(self, volatileText: policy.text, start: policy.segmentStart, end: policy.segmentEnd)
+            delegate?.captionEngine(self, result: CaptionEngineResult(text: policy.text, start: policy.segmentStart,
+                                                                      end: policy.segmentEnd, isFinal: false, words: []))
             consecutiveFailures = 0
         }
         if isFinal {
@@ -1380,22 +1517,18 @@ final class LegacyCaptionEngine: CaptionEngine {
         }
     }
 
+    /// Micro recâblé par AudioHub : le format d'entrée a pu changer → nouvelle requête.
     private func configurationChanged() {
         guard !stopped else { return }
         finalizeCurrent()
-        do {
-            try capture.restart()
-            restartRequest()   // le format d'entrée a pu changer : nouvelle requête
-        } catch {
-            delegate?.captionEngineFailed(self, message: "Micro perdu après un changement audio : \(CaptionService.describe(error))")
-        }
+        restartRequest()
     }
 
     private func shutDown(finalize: Bool) {
         guard !stopped else { return }
         tick?.invalidate()
         tick = nil
-        capture.stop()
+        detachHub()
         if finalize { finalizeCurrent() }
         stopped = true
         generation += 1
@@ -1406,8 +1539,8 @@ final class LegacyCaptionEngine: CaptionEngine {
 
     // MARK: Fabriques non isolées (appelées hors du fil principal)
 
-    nonisolated private static func makeAppender(_ box: CaptionRequestBox) -> @Sendable (AVAudioPCMBuffer) -> Void {
-        return { buffer in box.append(buffer) }
+    nonisolated private static func makeAppender(_ box: CaptionRequestBox) -> @Sendable (AVAudioPCMBuffer, Double) -> Void {
+        return { buffer, _ in box.append(buffer) }
     }
 
     nonisolated private static func makeResultHandler(owner: LegacyCaptionEngine, generation: Int)

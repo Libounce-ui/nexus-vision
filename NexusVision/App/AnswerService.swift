@@ -11,6 +11,9 @@
 //    fermeture de la feuille et en arrière-plan ; rien n'est écrit sur disque, aucun réseau ;
 //  - moteur remplaçable (`AnswerEngine`) : aujourd'hui l'IA Apple ou « indisponible » (iOS < 26,
 //    appareil non compatible). Aucun moteur réseau n'est implémenté.
+//  - v0.5 ia-locale : moteur choisi par `RoutedAnswerEngine` (IA Apple si disponible, sinon modèle local
+//    MLX téléchargé une fois : `LocalVLMEngine`, `LocalModelStore`) ; le moteur qui voit l'image reçoit le
+//    recadrage de l'objet en plus du texte lu (`stream(prompt:image:maxTokens:)`). docs/v05/ia-locale.md.
 //  Dictée des questions : `QuestionDictation` (reconnaissance vocale française SUR L'APPAREIL, arrêt
 //  automatique après un silence).
 //
@@ -57,6 +60,21 @@ protocol AnswerEngine: AnyObject {
     func describe(_ error: Error) -> String
     /// L'erreur vient d'un contexte trop long : l'historique doit être vidé.
     func isContextOverflow(_ error: Error) -> Bool
+    /// v0.5 ia-locale — le moteur voit l'image passée à `stream(prompt:image:maxTokens:)`.
+    var acceptsImages: Bool { get }
+    /// v0.5 ia-locale — comme `stream(prompt:maxTokens:)` (texte CUMULÉ), avec une image facultative
+    /// (recadrage de l'objet ou vue entière). Un moteur qui ne voit pas l'image l'ignore.
+    func stream(prompt: String, image: CGImage?, maxTokens: Int) -> AsyncThrowingStream<String, Error>
+}
+
+/// v0.5 ia-locale — par défaut : pas d'image, la variante avec image retombe sur le flux texte.
+@MainActor
+extension AnswerEngine {
+    var acceptsImages: Bool { false }
+
+    func stream(prompt: String, image: CGImage?, maxTokens: Int) -> AsyncThrowingStream<String, Error> {
+        stream(prompt: prompt, maxTokens: maxTokens)
+    }
 }
 
 /// Repli : aucune IA locale (iOS < 26 ou SDK sans FoundationModels).
@@ -277,6 +295,9 @@ final class AnswerService: ObservableObject {
     private var readGeneration = 0
     private var pendingAfterRead: (() -> Void)?
     private var observers: [NSObjectProtocol] = []
+    /// v0.5 ia-locale — recadrage de la dernière lecture (RAM seulement), envoyé au moteur qui voit l'image ;
+    /// effacé avec la conversation (`purge`).
+    private var capturedImage: CGImage?
 
     init(engine: (any AnswerEngine)? = nil) {
         if let engine = engine {
@@ -300,14 +321,21 @@ final class AnswerService: ObservableObject {
         })
     }
 
+    /// v0.5 ia-locale — IA Apple si elle est réellement disponible, sinon le modèle local téléchargé
+    /// (réglage « Moteur de réponse », `RoutedAnswerEngine`), sinon indisponible avec invitation à télécharger.
     private static func makeDefaultEngine() -> any AnswerEngine {
+        var apple: (any AnswerEngine)? = nil
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
-            return AppleOnDeviceEngine(instructions: AnswerPrompting.instructions)
+            apple = AppleOnDeviceEngine(instructions: AnswerPrompting.instructions)
         }
         #endif
-        return UnavailableAnswerEngine()
+        return RoutedAnswerEngine(apple: apple, local: LocalVLMEngine.shared, store: LocalModelStore.shared)
     }
+
+    /// v0.5 ia-locale — moteur courant, pour les autres modules (assistant permanent) qui appellent
+    /// `stream(prompt:image:maxTokens:)` directement. Le modèle local est partagé (une seule copie en mémoire).
+    var answerEngine: any AnswerEngine { engine }
 
     // MARK: Cycle de vie
 
@@ -343,6 +371,7 @@ final class AnswerService: ObservableObject {
         topics = []
         evidence = .none
         history.clear()
+        capturedImage = nil   // v0.5 ia-locale
         isReadingText = false
         isBusy = false
     }
@@ -509,6 +538,8 @@ final class AnswerService: ObservableObject {
 
     private func apply(_ reading: TextReading, context: AnswerObjectContext) {
         self.reading = reading
+        // v0.5 ia-locale — l'image n'est gardée que si le moteur la voit.
+        capturedImage = engine.acceptsImages ? reading.image?.image : nil
         let cleaned = AnswerPrompting.clean(reading.lines)
         cleanedText = cleaned
         topics = AnswerPrompting.sensitiveTopics(context: context, text: cleaned)
@@ -531,7 +562,9 @@ final class AnswerService: ObservableObject {
 
         update(entryID) { $0.status = .thinking }
         let start = CACurrentMediaTime()
-        let stream = engine.stream(prompt: prompt, maxTokens: maxTokens)
+        // v0.5 ia-locale — recadrage de l'objet (et texte lu, dans le prompt) pour le moteur qui voit l'image.
+        let image = engine.acceptsImages ? capturedImage : nil
+        let stream = engine.stream(prompt: prompt, image: image, maxTokens: maxTokens)
         currentTask = Task { [weak self] in
             do {
                 for try await text in stream {
@@ -666,6 +699,8 @@ final class QuestionDictation: ObservableObject {
     private var savedCategory: AVAudioSession.Category?
     private var savedMode: AVAudioSession.Mode = .default
     private var savedOptions: AVAudioSession.CategoryOptions = []
+    /// v0.5 voix — abonnement au micro partagé (AudioHub) pendant la dictée.
+    private var hubToken: AudioHubToken?
 
     /// Les autorisations micro et reconnaissance vocale sont déclarées dans l'Info.plist (sinon iOS
     /// arrêterait l'app à la demande d'autorisation).
@@ -733,41 +768,24 @@ final class QuestionDictation: ObservableObject {
         }
         onWillStart?()
 
-        let session = AVAudioSession.sharedInstance()
-        savedCategory = session.category
-        savedMode = session.mode
-        savedOptions = session.categoryOptions
-        do {
-            try session.setCategory(.record, mode: .measurement, options: [.duckOthers])
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
-        } catch {
-            message = "Micro indisponible : \(error.localizedDescription)"
-            restoreAudioSession()
-            return
-        }
-
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.requiresOnDeviceRecognition = true
         request.taskHint = .dictation
         request.addsPunctuation = true
 
-        let engine = AVAudioEngine()
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else {
-            message = "Micro indisponible."
-            restoreAudioSession()
-            return
-        }
-        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.makeTap(request: request))
-        engine.prepare()
+        // v0.5 voix — micro partagé (AudioHub) au lieu d'un AVAudioEngine et d'une session propres : les
+        // sous-titres et l'assistant vocal restent ouverts pendant la dictée.
         do {
-            try engine.start()
+            hubToken = try AudioHub.shared.attach(AudioHub.Client(
+                name: "dictée",
+                onBuffer: Self.makeHubFeeder(request: request),
+                onStopped: { [weak self] _ in
+                    self?.hubToken = nil
+                    self?.finish(deliver: true)
+                }))
         } catch {
-            input.removeTap(onBus: 0)
             message = "Micro indisponible : \(error.localizedDescription)"
-            restoreAudioSession()
             return
         }
 
@@ -775,7 +793,6 @@ final class QuestionDictation: ObservableObject {
         let current = token
         self.recognizer = recognizer
         self.request = request
-        self.audioEngine = engine
         task = recognizer.recognitionTask(with: request,
                                           resultHandler: Self.makeResultHandler(owner: self, token: current))
         partialText = ""
@@ -810,6 +827,14 @@ final class QuestionDictation: ObservableObject {
 
     /// Bloc du micro (fil audio) : transmet les échantillons à la reconnaissance, rien d'autre.
     nonisolated private static func makeTap(request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
+        return { buffer, _ in
+            request.append(buffer)
+        }
+    }
+
+    /// v0.5 voix — même rôle, pour le micro partagé.
+    nonisolated private static func makeHubFeeder(request: SFSpeechAudioBufferRecognitionRequest)
+        -> @Sendable (AVAudioPCMBuffer, Double) -> Void {
         return { buffer, _ in
             request.append(buffer)
         }
@@ -868,6 +893,11 @@ final class QuestionDictation: ObservableObject {
             engine.stop()
             engine.inputNode.removeTap(onBus: 0)
         }
+        // v0.5 voix — micro partagé : on se désabonne (la session audio est rendue par AudioHub).
+        if let hubToken {
+            AudioHub.shared.detach(hubToken)
+            self.hubToken = nil
+        }
         request?.endAudio()
         task?.cancel()
         audioEngine = nil
@@ -876,7 +906,7 @@ final class QuestionDictation: ObservableObject {
         recognizer = nil
         isListening = false
         token += 1
-        if wasListening { restoreAudioSession() }
+        if wasListening && savedCategory != nil { restoreAudioSession() }   // v0.5 voix : seulement sans AudioHub
         let callback = onFinish
         onFinish = nil
         if deliver, wasListening, !text.isEmpty {
@@ -892,4 +922,11 @@ final class QuestionDictation: ObservableObject {
         }
         savedCategory = nil
     }
+}
+
+// MARK: - v0.5 voix
+
+extension AnswerService {
+    /// v0.5 voix — moteur d'IA locale partagé avec l'assistant vocal (`AssistantService`).
+    var assistantEngine: any AnswerEngine { engine }
 }

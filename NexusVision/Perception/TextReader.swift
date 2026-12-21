@@ -7,6 +7,8 @@
 //  l'image. Le recadrage est copié une fois (petit CGImage en mémoire), lu, puis libéré : aucune image
 //  n'est conservée ni écrite. Appelé par `VisionProcessor.requestTextRecognition` sur une file dédiée,
 //  hors du chemin temps réel.
+//  v0.5 ia-locale : le recadrage est joint à la lecture (`TextReading.image`, RAM seulement) ; `AnswerService`
+//  ne le garde que si le moteur voit l'image, et l'efface avec la conversation. Jamais écrit sur disque.
 //
 
 import Foundation
@@ -27,6 +29,8 @@ struct TextReading: Equatable {
     var milliseconds: Double
     /// Message en français si la lecture n'a pas pu se faire (pas d'image, zone trop petite, erreur Vision).
     var failure: String?
+    /// v0.5 ia-locale — recadrage lu (RAM seulement, jamais écrit), pour l'IA locale qui voit l'image.
+    var image: ReadingImage? = nil
 
     /// Lignes jointes par des retours à la ligne (texte brut, non nettoyé).
     var text: String { lines.map(\.text).joined(separator: "\n") }
@@ -36,6 +40,15 @@ struct TextReading: Equatable {
                        milliseconds: Double = 0) -> TextReading {
         TextReading(lines: [], region: region, isWholeImage: isWholeImage, milliseconds: milliseconds,
                     failure: message)
+    }
+}
+
+/// v0.5 ia-locale — image jointe à une lecture ; égalité par identité (pas de comparaison de pixels).
+struct ReadingImage: Equatable {
+    let image: CGImage
+
+    static func == (lhs: ReadingImage, rhs: ReadingImage) -> Bool {
+        lhs.image === rhs.image
     }
 }
 

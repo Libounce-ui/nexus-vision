@@ -242,10 +242,12 @@ struct CaptionsBanner: View {
                 proxy.scrollTo(Self.bottomID, anchor: .bottom)
             }
             .onChange(of: service.transcript.revision) { _, _ in
-                if reduceMotion {
+                // v0.5 : pendant la parole (texte en cours), le bandeau suit sans animation (pas de retard
+                // d'affichage) ; seule la fin d'une réplique glisse en douceur.
+                if reduceMotion || service.transcript.volatile != nil {
                     proxy.scrollTo(Self.bottomID, anchor: .bottom)
                 } else {
-                    withAnimation(.easeOut(duration: 0.22)) {
+                    withAnimation(.easeOut(duration: 0.18)) {
                         proxy.scrollTo(Self.bottomID, anchor: .bottom)
                     }
                 }
@@ -1146,6 +1148,11 @@ struct CaptionsSettingsSection: View {
                 Toggle("Moteur iOS 26 (SpeechAnalyzer)", isOn: $service.preferModernEngine)
             }
             LabeledContent("Moteur actif", value: service.engineKind.label)
+            // v0.5 voix — correction Whisper (réglages dans « Reconnaissance vocale précise »).
+            if service.isRefining {
+                LabeledContent("Correction Whisper",
+                               value: "active · \(service.refinedCount) corrigée(s), \(service.keptAppleCount) gardée(s)")
+            }
             if let input = service.inputName {
                 LabeledContent("Entrée audio", value: input)
             }

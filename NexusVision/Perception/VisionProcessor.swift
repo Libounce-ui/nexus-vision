@@ -9,7 +9,13 @@
 //         label "object"), une image sur `detectorInterval` (sinon détections précédentes réutilisées) ;
 //      2. SigLIP 2 (`EmbeddingEncoder`) : vecteurs des recadrages demandés (`requestEmbeddings`),
 //         au plus `maxEmbeddingsPerFrame` par image, dans l'ordre de la file ;
-//      3. segmentation demandée (`Segmenter` : SAM 2.1 tiny, repli VNGenerateForegroundInstanceMaskRequest) ;
+//      3. (v0.5 : sur SA PROPRE file, voir plus bas) ;
+//  - v0.5 (lot « contour ») : segmentation demandée (`Segmenter` : SAM 2.1 tiny, repli
+//    VNGenerateForegroundInstanceMaskRequest) ASYNCHRONE sur `nexus.vision.segmentation` (une en vol, jamais
+//    d'attente dans la boucle d'analyse) ; résultat livré par l'image analysée suivante, avec l'instant de
+//    l'image segmentée (`liveContour.segmentationCaptureTime`) ;
+//  - v0.5 : `liveContour` (`LiveContourEngine`) suit le contour sélectionné à CHAQUE image caméra (flux optique
+//    épars), indépendamment de la cadence d'analyse ;
 //  - repli de sélection (point → détection sous le point, sinon boîte du masque d'avant-plan, ou rectangle),
 //    classification Apple seulement si SigLIP 2 est indisponible, filtrée (objets ayant une fiche, ni matières
 //    ni scènes, jamais de personnes) ;
@@ -154,8 +160,12 @@ final class VisionProcessor {
 
     /// v0.3 — état des trois modèles en français (« YOLOX-S prêt · SigLIP 2 prêt · SAM 2.1 prêt »).
     var modelStatus: String {
-        withLock { [currentDetectorStatus(), _embedderStatus, _segmenterStatus].joined(separator: " · ") }
+        let base = withLock { [currentDetectorStatus(), _embedderStatus, _segmenterStatus].joined(separator: " · ") }
+        return base + " · " + liveContour.statusLine   // v0.5 : contour vivant + compteurs SAM 2
     }
+
+    /// v0.5 — contour qui suit l'objet sélectionné à chaque image caméra (thread-safe).
+    let liveContour = LiveContourEngine()
 
     /// v0.3 — le détecteur tourne une image sur N (1…3) ; les autres images réutilisent ses détections.
     var detectorInterval: Int {
@@ -284,6 +294,19 @@ final class VisionProcessor {
     private var _skippedBusy = 0
     private var _skippedThrottle = 0
     private var _analyzed = 0
+    // v0.5 — segmentation asynchrone : une en vol ; résultat repris par l'image analysée suivante ; une remise à
+    // zéro change la génération (résultat en vol ignoré).
+    private var _segmentationInFlight = false
+    private var _segmentationGeneration = 0
+    private var _finishedSegmentation: FinishedSegmentation?
+
+    private struct FinishedSegmentation {
+        var job: SegmentationJob
+        var output: SegmentationOutput
+        var available: Bool
+        var samError: String?
+        var generation: Int
+    }
 
     // MARK: État de la file de traitement (accédé uniquement sur `processingQueue`)
 
@@ -292,6 +315,10 @@ final class VisionProcessor {
     private let detectorQueue = DispatchQueue(label: "nexus.vision.detector", qos: .userInitiated)
     /// v0.4 — file de l'OCR (priorité plus basse que la boucle temps réel) ; `textReader` n'est utilisé que là.
     private let textQueue = DispatchQueue(label: "nexus.vision.text", qos: .utility)
+    /// v0.5 — file de la segmentation (SAM 2 / Vision) : `Segmenter` n'est utilisé que là. Priorité un peu sous la
+    /// boucle d'analyse (détecteur, mains) pour ne pas la retarder.
+    private let segmentationQueue = DispatchQueue(label: "nexus.vision.segmentation",
+                                                  qos: DispatchQoS(qosClass: .userInitiated, relativePriority: -8))
     private let textReader = TextReader()
     private let handRequest: VNDetectHumanHandPoseRequest
     private var classifyRequest: VNClassifyImageRequest?
@@ -418,6 +445,9 @@ final class VisionProcessor {
         let ptsSeconds = CMTimeGetSeconds(pts)
         // PTS = horloge hôte, comparable à CACurrentMediaTime().
         let captureTime = (pts.isValid && ptsSeconds.isFinite) ? ptsSeconds : CACurrentMediaTime()
+
+        // v0.5 : le contour vivant voit CHAQUE image (il ignore celle-ci s'il est occupé ou sans cible).
+        liveContour.offer(pixelBuffer, captureTime: captureTime)
 
         let accepted: Bool = withLock {
             if _busy {
@@ -593,7 +623,10 @@ final class VisionProcessor {
             _pendingClear = true
             _pendingReset = true
             _lastAcceptedPTS = nil
+            _segmentationGeneration += 1      // v0.5 : segmentation en vol ignorée
+            _finishedSegmentation = nil
         }
+        liveContour.clear()                   // v0.5 : cible, historique et image précédente purgés
         processingQueue.async { [weak self] in
             self?.applyPendingClearOrReset()
         }
@@ -610,10 +643,6 @@ final class VisionProcessor {
         var embeddingMilliseconds: Double = 0
         var embeddingError: Error?
         var embeddingSuccesses = 0
-        var segmentation: SegmentationOutput?
-        var segmentationMilliseconds: Double = 0
-        var segmenterAvailable = true
-        var samError: String?
     }
 
     /// Travail pris sous verrou au début d'une image.
@@ -636,17 +665,24 @@ final class VisionProcessor {
             let selection = _pendingSelection
             _pendingSelection = nil
 
-            // Segmentation : prise seulement quand le segmenteur est chargé (sinon elle attend).
+            // Segmentation : prise seulement quand le segmenteur est chargé (sinon elle attend) et qu'aucune
+            // n'est en vol (v0.5 : asynchrone, une à la fois ; une nouvelle demande remplace celle qui attend).
             var segmentation: SegmentationJob?
-            if _segmenter != nil {
+            if _segmenter != nil && !_segmentationInFlight {
                 segmentation = _pendingSegmentation
                 _pendingSegmentation = nil
+                if segmentation != nil { _segmentationInFlight = true }
             }
 
             // Vecteurs : file FIFO, au plus N par image ; vidée si SigLIP 2 est indisponible.
             var embeddings: [EmbeddingRequest] = []
             if _embedder != nil {
-                let n = min(max(_maxEmbeddingsPerFrame, 0), _pendingEmbeddings.count)
+                var n = min(max(_maxEmbeddingsPerFrame, 0), _pendingEmbeddings.count)
+                // v0.5 : un recadrage serré et son large (même clé, consécutifs) partent sur la MÊME image
+                // (fusion des probabilités dans `SceneCoordinator`) : jamais coupés en deux.
+                if n > 0, n < _pendingEmbeddings.count, _pendingEmbeddings[n - 1].key == _pendingEmbeddings[n].key {
+                    n += 1
+                }
                 if n > 0 {
                     embeddings = Array(_pendingEmbeddings.prefix(n))
                     _pendingEmbeddings.removeFirst(n)
@@ -710,21 +746,23 @@ final class VisionProcessor {
             lastDetections = nil
             framesSinceDetection = 0
         }
-        let segmentationJob = pending.segmentation
+        // v0.5 : la segmentation part sur sa propre file (jamais attendue ici).
+        if let job = pending.segmentation, let segmenter = pending.segmenter {
+            startSegmentation(job, segmenter: segmenter, source: source, width: width, height: height,
+                              captureTime: captureTime)
+        }
         let group = DispatchGroup()
         let outcome = CoreMLOutcome()
-        if runDetector || !pending.embeddings.isEmpty || segmentationJob != nil {
+        if runDetector || !pending.embeddings.isEmpty {
             let detector = runDetector ? pending.detector : nil
             let embedder = pending.embedder
             let embeddingRequests = pending.embeddings
-            let segmenter = pending.segmenter
             group.enter()
             detectorQueue.async {
                 autoreleasepool {
                     VisionProcessor.runCoreML(outcome: outcome, pixelBuffer: pixelBuffer, source: source,
                                               width: width, height: height, detector: detector,
-                                              embedder: embedder, embeddingRequests: embeddingRequests,
-                                              segmenter: segmenter, segmentation: segmentationJob)
+                                              embedder: embedder, embeddingRequests: embeddingRequests)
                 }
                 group.leave()
             }
@@ -780,14 +818,16 @@ final class VisionProcessor {
         if !pending.embeddings.isEmpty {
             noteEmbedderOutcome(error: outcome.embeddingError, successes: outcome.embeddingSuccesses)
         }
-        if segmentationJob != nil {
-            noteSegmenterOutcome(available: outcome.segmenterAvailable, samError: outcome.samError)
-        }
 
-        // 7) Segmentation (et contour v0.2 si la demande venait de `requestContour`).
-        var segmentation = outcome.segmentation
+        // 7) Segmentation terminée depuis l'image précédente (v0.5 : asynchrone, calculée sur une image
+        //    antérieure) ; contour v0.2 si la demande venait de `requestContour`.
+        let finished = takeFinishedSegmentation()
+        if let f = finished {
+            noteSegmenterOutcome(available: f.available, samError: f.samError)
+        }
+        var segmentation = finished?.output
         var contour: ContourOutput?
-        if let job = segmentationJob, job.isContour, let seg = segmentation {
+        if let job = finished?.job, job.isContour, let seg = segmentation {
             let requested = (job.box ?? seg.box).clampedToUnit()
             contour = ContourOutput(requestID: job.id, box: requested, points: seg.contour)
         }
@@ -850,7 +890,7 @@ final class VisionProcessor {
         timings.hands = handsMilliseconds
         timings.detector = detectorMilliseconds
         timings.embedding = outcome.embeddingMilliseconds
-        timings.segmentation = outcome.segmentationMilliseconds
+        timings.segmentation = finished?.output.milliseconds ?? 0   // v0.5 : hors `total` (autre file)
         let completed = CACurrentMediaTime()
         timings.total = (completed - frameStart) * 1000
 
@@ -881,8 +921,10 @@ final class VisionProcessor {
                 autoreleasepool {
                     let reading: TextReading
                     if let crop = crop {
-                        reading = reader.recognize(crop: crop, region: job.region, isWholeImage: job.isWholeImage,
-                                                   mirrored: job.mirrored, requestedAt: job.requestedAt)
+                        var read = reader.recognize(crop: crop, region: job.region, isWholeImage: job.isWholeImage,
+                                                    mirrored: job.mirrored, requestedAt: job.requestedAt)
+                        read.image = ReadingImage(image: crop)   // v0.5 ia-locale (RAM seulement)
+                        reading = read
                     } else {
                         reading = .failed("Zone trop petite pour lire du texte : rapprochez l'objet.",
                                           region: job.region, isWholeImage: job.isWholeImage,
@@ -894,11 +936,11 @@ final class VisionProcessor {
         }
     }
 
-    /// Exécuté sur `detectorQueue` : détecteur, puis vecteurs, puis segmentation. Ne lève jamais.
+    /// Exécuté sur `detectorQueue` : détecteur, puis vecteurs (v0.5 : la segmentation a sa propre file). Ne lève
+    /// jamais.
     private static func runCoreML(outcome: CoreMLOutcome, pixelBuffer: CVPixelBuffer, source: CIImage,
                                   width: Int, height: Int, detector: ObjectDetector?,
-                                  embedder: EmbeddingEncoder?, embeddingRequests: [EmbeddingRequest],
-                                  segmenter: Segmenter?, segmentation: SegmentationJob?) {
+                                  embedder: EmbeddingEncoder?, embeddingRequests: [EmbeddingRequest]) {
         if let detector = detector {
             let start = CACurrentMediaTime()
             do {
@@ -926,17 +968,46 @@ final class VisionProcessor {
             }
             outcome.embeddingMilliseconds = (CACurrentMediaTime() - start) * 1000
         }
+    }
 
-        if let segmenter = segmenter, let job = segmentation {
-            let start = CACurrentMediaTime()
-            let prompt = SegmentationPrompt(box: job.box, positives: job.positives, negatives: job.negatives)
-            let r = segmenter.segment(source: source, imageWidth: width, imageHeight: height, prompt: prompt)
-            let ms = (CACurrentMediaTime() - start) * 1000
-            outcome.segmentationMilliseconds = ms
-            outcome.segmentation = SegmentationOutput(id: job.id, box: r.box, contour: r.contour,
-                                                      score: r.score, source: r.source, milliseconds: ms)
-            outcome.segmenterAvailable = segmenter.isAvailable
-            outcome.samError = segmenter.samAvailable ? nil : segmenter.lastSAMError
+    /// v0.5 — lance la segmentation sur `segmentationQueue` (l'image reste retenue le temps du calcul). Le
+    /// résultat est repris par `takeFinishedSegmentation` à l'image analysée suivante.
+    private func startSegmentation(_ job: SegmentationJob, segmenter: Segmenter, source: CIImage, width: Int,
+                                   height: Int, captureTime: Double) {
+        let generation = withLock { _segmentationGeneration }
+        let live = liveContour
+        live.noteSegmentation(id: job.id, captureTime: captureTime)
+        segmentationQueue.async { [weak self] in
+            var finished: FinishedSegmentation?
+            autoreleasepool {
+                let start = CACurrentMediaTime()
+                let prompt = SegmentationPrompt(box: job.box, positives: job.positives, negatives: job.negatives)
+                let r = segmenter.segment(source: source, imageWidth: width, imageHeight: height, prompt: prompt)
+                let ms = (CACurrentMediaTime() - start) * 1000
+                let output = SegmentationOutput(id: job.id, box: r.box, contour: r.contour, score: r.score,
+                                                source: r.source, milliseconds: ms)
+                live.updateSegmentationCounters(segmenter.counters)
+                finished = FinishedSegmentation(job: job, output: output, available: segmenter.isAvailable,
+                                                samError: segmenter.samAvailable ? nil : segmenter.lastSAMError,
+                                                generation: generation)
+            }
+            guard let self = self else { return }
+            self.withLock {
+                self._segmentationInFlight = false
+                if let f = finished, f.generation == self._segmentationGeneration {
+                    self._finishedSegmentation = f
+                }
+            }
+        }
+    }
+
+    /// v0.5 — segmentation terminée (une seule gardée ; nil si aucune ou annulée par une remise à zéro).
+    private func takeFinishedSegmentation() -> FinishedSegmentation? {
+        withLock { () -> FinishedSegmentation? in
+            let f = _finishedSegmentation
+            _finishedSegmentation = nil
+            guard let finished = f, finished.generation == _segmentationGeneration else { return nil }
+            return finished
         }
     }
 

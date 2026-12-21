@@ -296,6 +296,8 @@ final class AppModel: ObservableObject {
     var motionAvailable: Bool { motion.isAvailable || isDemo }
     var isPhotoMode: Bool { stillImage != nil }
     var detectorAvailable: Bool { vision.detectorAvailable }
+    // v0.5 contour : suivi temps réel du contour, lu par l'overlay à la cadence de l'écran.
+    var liveContour: LiveContourEngine { vision.liveContour }
     /// Meilleure hypothèse sur l'objet sélectionné (nom précis, usage).
     var selectionGuess: ObjectGuess? { coordinator.selectionGuess }
 
@@ -322,6 +324,12 @@ final class AppModel: ObservableObject {
     let gaze: GazeService
     /// v0.4 — sous-titres en direct (micro, sur l'appareil, texte en RAM seulement).
     let captions: CaptionService
+    // v0.5 navigateur : fenêtres web flottantes pilotées aux mains, au toucher et au clavier (docs/v05/navigateur.md).
+    let browser: BrowserController
+    /// v0.5 système — coquille « OS » (applis ouvertes, accueil, sélecteur, suggestions, gestes, raccourcis).
+    let system: SystemShell
+    /// v0.5 voix — assistant vocal permanent (« Nexus », appui ou geste ; sur l'appareil, rien d'enregistré).
+    let voiceAssistant: AssistantService
     private let objectTracker = ObjectTracker()
     /// v0.4 — pincement maintenu et pointage du doigt (NexusCore, testé).
     private let gestureEngine = SelectionGestureEngine()
@@ -468,6 +476,9 @@ final class AppModel: ObservableObject {
         answers = AnswerService()
         gaze = GazeService()
         captions = CaptionService()
+        browser = BrowserController() // v0.5 navigateur
+        system = SystemShell()   // v0.5 système
+        voiceAssistant = AssistantService()   // v0.5 voix
         synthesizer = AVSpeechSynthesizer()
         lightHaptic = UIImpactFeedbackGenerator(style: .light)
         softHaptic = UIImpactFeedbackGenerator(style: .soft)
@@ -528,6 +539,7 @@ final class AppModel: ObservableObject {
             guard let self = self, !self.isDemo else { return }
             self.vision.clearSelection()
         }
+        coordinator.live = vision.liveContour   // v0.5 contour
 
         // v0.4 — lecture de texte (OCR) et voix pour l'analyse détaillée.
         answers.textSource = { [weak self] box, completion in
@@ -543,12 +555,16 @@ final class AppModel: ObservableObject {
         answers.speak = { [weak self] text in self?.speak(text) }
         answers.stopSpeaking = { [weak self] in self?.synthesizer.stopSpeaking(at: .immediate) }
 
-        // v0.4 — un seul usage du micro à la fois : la dictée d'une question met les sous-titres en pause,
-        // l'ouverture des sous-titres annule une dictée en cours.
-        captions.onWillStartMicrophone = { [weak self] in self?.answers.dictation.cancel() }
-        answers.dictation.onWillStart = { [weak self] in
-            self?.captions.pause(reason: "Pause pendant la dictée d'une question")
+        // v0.5 voix — micro partagé (AudioHub) : sous-titres, dictée et assistant écoutent en même temps
+        // (remplace la pause mutuelle de la v0.4). Image de la caméra pour l'IA locale, si elle sait la lire.
+        voiceAssistant.imageProvider = { [weak self] completion in
+            guard let self, !self.isDemo, !self.isPhotoMode else {
+                completion(nil)
+                return
+            }
+            self.vision.requestSnapshot(completion)
         }
+        connectVoice()
         // Résumé de réunion par l'IA locale (bouton « Résumer » du panneau des sous-titres).
         captions.summarize = { [weak self] text in
             await self?.answers.summarizeTranscript(text)
@@ -602,6 +618,8 @@ final class AppModel: ObservableObject {
         if args.contains(CaptionService.demoLaunchArgument) {
             captions.startDemo()
         }
+        // v0.5 système : branchement de la coquille (après les modules et les arguments de lancement).
+        system.attach(self, arguments: args)
 
         // Écran gardé allumé tant que les sous-titres écoutent (publié sur le main thread par un service @MainActor).
         captionsIdleCancellable = captions.$isListening
@@ -1387,6 +1405,7 @@ final class AppModel: ObservableObject {
         // Scène : noms précis, sélection, ré-identification, contour, apprentissage.
         coordinator.embedderAvailable = !isDemo && vision.embedderAvailable
         coordinator.isStill = isPhotoMode
+        coordinator.frameCaptureTime = (isPhotoMode || isDemo) ? nil : r.captureTime   // v0.5 contour
         let events = coordinator.update(confirmed: confirmedTracks, tracker: objectTracker, hands: update.hands,
                                         embeddings: r.embeddings, segmentation: r.segmentation,
                                         visionTracking: r.tracking, now: t)
@@ -1394,7 +1413,11 @@ final class AppModel: ObservableObject {
         // Gestes de sélection (v0.4) : pincement MAINTENU ou index pointé, objet visé, déclenchement.
         // Les évènements bruts `pinchBegan` du suivi des mains ne sélectionnent plus rien (voir docs/v04/selection.md).
         // Horloge : celle des images (en mode photo, l'horloge du suivi, 1/15 s par passe).
-        updateGestures(hands: update.hands, gestureTime: isPhotoMode ? trackTime : r.captureTime, now: t)
+        // v0.5 navigateur : les mains au-dessus d'une fenêtre web (ou qui la manipulent) vont au navigateur ;
+        // seules les autres restent à la sélection d'objets.
+        let selectionHands = browser.handleHands(update.hands, imageSize: mapperImageSize,
+                                                 now: isPhotoMode ? trackTime : r.captureTime)
+        updateGestures(hands: selectionHands, gestureTime: isPhotoMode ? trackTime : r.captureTime, now: t) // v0.5 navigateur : selectionHands
 
         handleSceneEvents(events)
         sendEmbeddingRequests(now: t, receivedOutputs: !r.embeddings.isEmpty)
@@ -1589,6 +1612,7 @@ final class AppModel: ObservableObject {
     /// Pincement maintenu (0,35 s) ou index pointé (0,8 s) : état affiché à chaque image, action quand le
     /// geste aboutit. `gestureTime` : horloge des images ; `now` : horloge de la scène.
     private func updateGestures(hands: [TrackedHand], gestureTime: Double, now t: Double) {
+        voiceAssistant.handleHands(hands, now: gestureTime)   // v0.5 voix — pincement pouce-majeur = parler
         var state = SelectionGestureState.idle
         var action: SelectionGestureAction?
         if pinchToSelect || pointToSelect {
@@ -2271,6 +2295,12 @@ final class AppModel: ObservableObject {
                                         calibrationQuality: gaze.calibrationQuality, depthStatus: gaze.depthStatus,
                                         forwarded: gaze.source.forwardedCount, skipped: gaze.source.skippedCount,
                                         conversionMs: gaze.source.conversionMilliseconds)
+            // v0.5 regard
+            gazeReport?.accuracyDeg = gaze.accuracyDegrees
+            gazeReport?.placementIssue = gaze.placementIssue?.rawValue
+            gazeReport?.implicitSamples = gaze.implicitSampleCount
+            gazeReport?.faceUpdateHz = gaze.faceUpdateRate
+            gazeReport?.device = gaze.deviceName
         }
 
         return DiagnosticReport(date: DiagnosticsIO.isoString(date),

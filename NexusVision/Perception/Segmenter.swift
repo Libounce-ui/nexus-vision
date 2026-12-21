@@ -25,8 +25,13 @@
 //  marche de Moore sur le bord, simplification Ramer-Douglas-Peucker ≤ 160 points, repère image normalisé
 //  haut-gauche de l'image complète.
 //
-//  N'est PAS thread-safe : utilisé uniquement sur la file sérialisée du détecteur
-//  (`ForegroundMasker` et `ContourTools` sont, eux, utilisables depuis n'importe quelle file).
+//  N'est PAS thread-safe : utilisé uniquement sur UNE file sérialisée (v0.5 : `nexus.vision.segmentation`,
+//  hors de la boucle d'analyse ; `ForegroundMasker` et `ContourTools` sont utilisables depuis n'importe quelle file).
+//
+//  v0.5 (lot « contour ») : compteurs de diagnostic (`counters` : masques, vides, dégénérés, erreurs, durées par
+//  étage) ; sortie dégénérée (logits constants, cas du simulateur) détectée puis décodeur relancé avec des copies
+//  de ses entrées, puis sur CPU seul ; unités de calcul GPU + CPU par défaut (le Neural Engine reste au détecteur
+//  et à SigLIP 2), réglables par l'argument de lancement `-NexusSAMUnits all|gpu|ane|cpu`.
 //
 
 import Foundation
@@ -35,6 +40,7 @@ import CoreImage
 import CoreML
 import CoreVideo
 import Vision
+import QuartzCore
 import NexusCore
 
 // MARK: - Types
@@ -74,10 +80,13 @@ final class Segmenter {
     private var samFailures = 0
     /// Dernier message d'erreur SAM 2 (diagnostic), nil si aucune.
     private(set) var lastSAMError: String?
+    /// v0.5 — compteurs de diagnostic (panneau Performance, JSON de diagnostic).
+    private(set) var counters = SegmentationCounters()
 
     init(sam: SAM2Engine?, masker: ForegroundMasker = ForegroundMasker()) {
         self.sam = sam
         self.masker = masker
+        counters.computeUnits = sam?.unitsLabel ?? ""
     }
 
     var samAvailable: Bool { sam != nil }
@@ -86,6 +95,15 @@ final class Segmenter {
 
     /// Segmente l'objet désigné. Ne lève jamais : échec → contour vide (source "none").
     func segment(source: CIImage, imageWidth: Int, imageHeight: Int, prompt: SegmentationPrompt) -> SegmentationResult {
+        let started = CACurrentMediaTime()
+        let r = segmentOnce(source: source, imageWidth: imageWidth, imageHeight: imageHeight, prompt: prompt)
+        counters.recordResult(source: r.source, milliseconds: (CACurrentMediaTime() - started) * 1000)
+        counters.computeUnits = sam?.unitsLabel ?? (ForegroundMasker.isSupported ? "absent" : "")
+        return r
+    }
+
+    private func segmentOnce(source: CIImage, imageWidth: Int, imageHeight: Int,
+                             prompt: SegmentationPrompt) -> SegmentationResult {
         let fallbackBox = Self.requestedRegion(prompt, imageWidth: imageWidth, imageHeight: imageHeight)
         failureNote = sam == nil ? "SAM 2 absent" : "?"
         guard imageWidth > 0, imageHeight > 0, fallbackBox != nil else {
@@ -102,6 +120,7 @@ final class Segmenter {
                 }
                 samFailures = 0
             } catch {
+                counters.recordSAM(.error)
                 samFailures += 1
                 lastSAMError = PerceptionModelError.describe(error)
                 failureNote = "erreur SAM : \(PerceptionModelError.describe(error))"
@@ -160,6 +179,12 @@ final class Segmenter {
 
         let mask = try engine.segment(source: source, imageWidth: imageWidth, imageHeight: imageHeight,
                                       crop: crop, points: points)
+        // v0.5 : logits constants (sortie Core ML inutilisable, même après relance) → repli Vision, compté à part.
+        guard !mask.degenerate else {
+            counters.recordSAM(.degenerate, encoderMs: mask.encoderMilliseconds, decoderMs: mask.decoderMilliseconds)
+            failureNote = "SAM dégénéré (\(mask.stats))"
+            return nil
+        }
         let w = mask.width, h = mask.height
         var seedPixel: (x: Int, y: Int)?
         if let s = seed {
@@ -167,6 +192,7 @@ final class Segmenter {
         }
         let onCount = mask.bits.reduce(0) { $0 + Int($1) }
         guard let component = ContourTools.component(grid: mask.bits, width: w, height: h, seed: seedPixel) else {
+            counters.recordSAM(.empty, encoderMs: mask.encoderMilliseconds, decoderMs: mask.decoderMilliseconds)
             failureNote = "masque vide (\(onCount)/\(w * h) px, score \(String(format: "%.2f", mask.score)), \(mask.stats), \(points.count) points)"
             return nil
         }
@@ -174,11 +200,13 @@ final class Segmenter {
         let minCount = max(12, Int(Double(w * h) * Tuning.minMaskFraction))
         let fillsCrop = component.minX <= 0 && component.minY <= 0 && component.maxX >= w - 1 && component.maxY >= h - 1
         guard component.count >= minCount, !fillsCrop else {
+            counters.recordSAM(.empty, encoderMs: mask.encoderMilliseconds, decoderMs: mask.decoderMilliseconds)
             failureNote = fillsCrop ? "masque = tout le recadrage (\(component.count) px)"
                                     : "masque trop petit (\(component.count) < \(minCount) px, total \(onCount))"
             return nil
         }
 
+        counters.recordSAM(.mask, encoderMs: mask.encoderMilliseconds, decoderMs: mask.decoderMilliseconds)
         let localContour = ContourTools.traceBoundary(component)
         guard localContour.count >= 3 else { failureNote = "contour introuvable"; return nil }
         let global = localContour.map { crop.toGlobal(u: $0.x, v: $0.y, imageWidth: imageWidth, imageHeight: imageHeight) }
@@ -307,6 +335,10 @@ struct SAMMask {
     var height: Int
     var score: Double
     var stats: String = ""     // diagnostic : min / max des logits, valeurs non finies, type, forme
+    /// v0.5 — logits constants ou non finis : sortie inutilisable (≠ masque simplement vide).
+    var degenerate = false
+    var encoderMilliseconds = 0.0
+    var decoderMilliseconds = 0.0
 }
 
 final class SAM2Engine {
@@ -345,13 +377,40 @@ final class SAM2Engine {
     private let decImage: String, decSparse: String, decDense: String, decS0: String, decS1: String
     private let masksOutput: String, scoresOutput: String
 
-    /// Charge les 3 modèles (computeUnits .all) et vérifie les noms. Lève avec un message français.
+    /// v0.5 — unités de calcul (argument de lancement `-NexusSAMUnits all|gpu|ane|cpu`, défaut GPU + CPU :
+    /// le Neural Engine reste libre pour YOLOX et SigLIP 2, qui tournent en même temps que SAM 2 désormais).
+    static func requestedUnits() -> (units: MLComputeUnits, label: String) {
+        let args = ProcessInfo.processInfo.arguments
+        let value = args.firstIndex(of: "-NexusSAMUnits").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+        switch value?.lowercased() {
+        case "all": return (.all, "toutes unités")
+        case "ane": return (.cpuAndNeuralEngine, "ANE")
+        case "cpu": return (.cpuOnly, "CPU")
+        default: return (.cpuAndGPU, "GPU")
+        }
+    }
+
+    /// Libellé des unités de calcul (diagnostic) ; « décodeur CPU » après bascule.
+    var unitsLabel: String { useCPUDecoder ? "\(baseUnitsLabel), décodeur CPU" : baseUnitsLabel }
+    private let baseUnitsLabel: String
+    private let decoderURL: URL
+    /// v0.5 — décodeur CPU seul, chargé à la première sortie dégénérée.
+    private var cpuDecoder: MLModel?
+    private var useCPUDecoder = false
+    private var cpuDecoderFailed = false
+    /// Type déclaré de chaque entrée du décodeur (copies de relance).
+    private let decoderInputTypes: [String: MLMultiArrayDataType]
+
+    /// Charge les 3 modèles et vérifie les noms. Lève avec un message français.
     init() throws {
         guard let urls = SAM2Engine.modelURLs() else {
             throw PerceptionModelError.missingFeature("SAM 2 : modèles absents du bundle")
         }
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = .all
+        let requested = SAM2Engine.requestedUnits()
+        configuration.computeUnits = requested.units
+        baseUnitsLabel = requested.label
+        decoderURL = urls.decoder
         let enc = try MLModel(contentsOf: urls.encoder, configuration: configuration)
         let pro = try MLModel(contentsOf: urls.prompt, configuration: configuration)
         let dec = try MLModel(contentsOf: urls.decoder, configuration: configuration)
@@ -430,6 +489,11 @@ final class SAM2Engine {
         decS1 = dS1
         masksOutput = masks
         scoresOutput = scores
+        var types: [String: MLMultiArrayDataType] = [:]
+        for name in [dImage, dSparse, dDense, dS0, dS1] {
+            if let t = decIn[name]?.multiArrayConstraint?.dataType { types[name] = t }
+        }
+        decoderInputTypes = types
         // Gris neutre pour les zones hors image.
         renderer = SquareCropRenderer(side: side, grey: 0.5)
     }
@@ -440,6 +504,7 @@ final class SAM2Engine {
         guard !points.isEmpty else { throw PerceptionModelError.invalidCrop }
 
         // 1) Encodeur d'image.
+        let encoderStart = CACurrentMediaTime()
         let buffer = try renderer.render(source, imageWidth: imageWidth, imageHeight: imageHeight, crop: crop)
         let encoded = try encoder.prediction(from: MLDictionaryFeatureProvider(dictionary: [
             imageInput: MLFeatureValue(pixelBuffer: buffer)
@@ -480,13 +545,46 @@ final class SAM2Engine {
         }
 
         // 3) Décodeur.
-        let decoded = try decoder.prediction(from: MLDictionaryFeatureProvider(dictionary: [
-            decImage: MLFeatureValue(multiArray: embedding),
-            decSparse: MLFeatureValue(multiArray: sparse),
-            decDense: MLFeatureValue(multiArray: dense),
-            decS0: MLFeatureValue(multiArray: s0),
-            decS1: MLFeatureValue(multiArray: s1),
-        ]))
+        let decoderStart = CACurrentMediaTime()
+        let inputs: [String: MLMultiArray] = [decImage: embedding, decSparse: sparse, decDense: dense,
+                                              decS0: s0, decS1: s1]
+        let preferLargest = !points.contains { $0.label == 2 }
+        var mask = try decode(inputs, model: useCPUDecoder ? (cpuDecoder ?? decoder) : decoder,
+                              preferLargest: preferLargest)
+        // v0.5 : sortie dégénérée (logits constants) → relance avec des copies contiguës des entrées (dans le
+        // type déclaré : hypothèse d'entrées IOSurface mal relues), puis décodeur CPU seul (hypothèse
+        // `conv_transpose` mal exécuté, cf. docs/models/sam2_spec.txt). Une bascule CPU réussie est gardée.
+        if mask.degenerate {
+            var copies: [String: MLMultiArray] = [:]
+            for (name, array) in inputs {
+                copies[name] = MLMultiArray(concatenating: [array], axis: 0,
+                                            dataType: decoderInputTypes[name] ?? array.dataType)
+            }
+            let retried = try decode(copies, model: decoder, preferLargest: preferLargest)
+            if !retried.degenerate {
+                mask = retried
+            } else if !cpuDecoderFailed, let cpu = loadCPUDecoder() {
+                let onCPU = try decode(copies, model: cpu, preferLargest: preferLargest)
+                if !onCPU.degenerate {
+                    useCPUDecoder = true
+                    mask = onCPU
+                } else {
+                    cpuDecoderFailed = true   // pas mieux sur CPU : on ne réessaie plus
+                    mask.stats += " · relances (copies, CPU) dégénérées"
+                }
+            } else {
+                mask.stats += " · relance (copies) dégénérée"
+            }
+        }
+        mask.encoderMilliseconds = (decoderStart - encoderStart) * 1000
+        mask.decoderMilliseconds = (CACurrentMediaTime() - decoderStart) * 1000
+        return mask
+    }
+
+    private func decode(_ inputs: [String: MLMultiArray], model: MLModel, preferLargest: Bool) throws -> SAMMask {
+        var dictionary: [String: Any] = [:]
+        for (name, array) in inputs { dictionary[name] = MLFeatureValue(multiArray: array) }
+        let decoded = try model.prediction(from: MLDictionaryFeatureProvider(dictionary: dictionary))
         guard let rawMasks = decoded.featureValue(for: masksOutput)?.multiArrayValue else {
             throw PerceptionModelError.missingOutput(masksOutput)
         }
@@ -495,7 +593,21 @@ final class SAM2Engine {
             ? rawMasks
             : MLMultiArray(concatenating: [rawMasks], axis: 0, dataType: .float32)
         let scores = decoded.featureValue(for: scoresOutput)?.multiArrayValue
-        return try Self.bestMask(masks, scores: scores, preferLargest: !points.contains { $0.label == 2 })
+        return try Self.bestMask(masks, scores: scores, preferLargest: preferLargest)
+    }
+
+    private func loadCPUDecoder() -> MLModel? {
+        if let d = cpuDecoder { return d }
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = .cpuOnly
+        do {
+            let d = try MLModel(contentsOf: decoderURL, configuration: configuration)
+            cpuDecoder = d
+            return d
+        } catch {
+            cpuDecoderFailed = true
+            return nil
+        }
     }
 
     /// Meilleur masque de [1, M, H, W] (ou [M, H, W], [H, W]), seuil logit > 0.
@@ -559,7 +671,9 @@ final class SAM2Engine {
         for v in logits { if v.isFinite { lo = min(lo, v); hi = max(hi, v) } else { bad += 1 } }
         let stats = String(format: "logits %.2f…%.2f, %d non finis, type %d, forme %@, pas %@, masque %d",
                            lo, hi, bad, masks.dataType.rawValue, "\(shape)", "\(strides)", best)
-        return SAMMask(bits: bits, width: w, height: h, score: bestScore, stats: stats)
+        // v0.5 : logits tous égaux (ou aucun fini) = sortie inutilisable, pas un « objet absent ».
+        let degenerate = !(lo.isFinite && hi.isFinite) || hi - lo < 1e-4
+        return SAMMask(bits: bits, width: w, height: h, score: bestScore, stats: stats, degenerate: degenerate)
     }
 }
 

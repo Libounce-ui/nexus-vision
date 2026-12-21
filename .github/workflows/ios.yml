@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26   # Xcode 26.x ; macos-latest pointe aussi vers macos-26 depuis juin 2026
-    timeout-minutes: 90
+    timeout-minutes: 120   # v0.5 ia-locale : 90 → 120 (compilation de MLX et de ses shaders Metal)
     defaults:
       run:
         shell: bash   # active « -eo pipefail » : un échec avant un `| tee` fait échouer l'étape
@@ -95,6 +95,13 @@ jobs:
           fi
           find "$M" -maxdepth 2 | sort
           du -sh "$M"/* 2>/dev/null || true
+
+      # v0.5 ia-locale — MLX compile des shaders .metal : Xcode 26 livre la chaîne Metal à part.
+      # Aucun modèle n'est téléchargé en CI (les poids ne sont récupérés que par l'app, sur accord).
+      - name: Chaîne d'outils Metal (MLX)
+        run: |
+          xcodebuild -showComponent MetalToolchain || xcodebuild -downloadComponent MetalToolchain
+          xcrun -f metal || echo "::warning::compilateur metal introuvable"
 
       - name: Générer le projet Xcode (XcodeGen)
         run: |
@@ -177,7 +184,7 @@ jobs:
             --notes "IPA non signée compilée depuis ${GITHUB_SHA::7}. À installer avec AltStore (voir docs/INSTALL_ALTSTORE.md)."
 
       - name: Essai de lancement sur simulateur iPad (sans caméra)
-        timeout-minutes: 60
+        timeout-minutes: 75   # v0.5 ia-locale : 60 → 75 (MLX recompilé pour le simulateur)
         run: |
           set -x
           xcodebuild -project NexusVision.xcodeproj -scheme NexusVision -configuration Debug \
@@ -189,10 +196,52 @@ jobs:
           BID=dev.nexusos.vision
           mkdir -p shots
           # Vérifie que l'app tourne encore (sortie capturée d'abord : `grep -q` + pipefail donne de faux échecs).
-          alive() { local l; l=$(xcrun simctl spawn "$1" launchctl list); echo "$l" | grep -q "$BID" || { echo "::error::L'app s'est arrêtée ($2)"; exit 1; }; }
+          # v0.5 : un arrêt n'interrompt plus la série (rapport de plantage récupéré) ; échec signalé à la fin.
+          FAILS=""
+          crashlog() {
+            local f; f=$(ls -t ~/Library/Logs/DiagnosticReports/NexusVision* 2>/dev/null | head -1 || true)
+            [ -n "$f" ] || { echo "aucun rapport de plantage NexusVision"; return 0; }
+            cp "$f" "shots/plantage-$(echo "$1" | tr ' /' '__').ips" || true
+            python3 - "$f" <<'PY' || head -c 6000 "$f"
+          import json, sys
+          raw = open(sys.argv[1]).read()
+          body = json.loads(raw[raw.index("\n") + 1:])
+          imgs = body.get("usedImages", [])
+          print("exception :", body.get("exception"))
+          print("terminaison :", body.get("termination"))
+          for k in ("asi", "lastExceptionBacktrace"):
+              if k in body: print(k, ":", str(body[k])[:1500])
+          for t in body.get("threads", []):
+              if t.get("triggered"):
+                  for fr in t.get("frames", [])[:40]:
+                      im = imgs[fr.get("imageIndex", 0)].get("name", "?") if imgs else "?"
+                      print("  ", im, fr.get("symbol", "?"), fr.get("sourceFile", ""), fr.get("sourceLine", ""))
+          PY
+          }
+          alive() {
+            local l; l=$(xcrun simctl spawn "$1" launchctl list)
+            echo "$l" | grep -q "$BID" && return 0
+            echo "::error::L'app s'est arrêtée ($2)"; FAILS="$FAILS | $2"; crashlog "$2"
+            # Journal de l'app (dernières lignes) pour comprendre un arrêt sans rapport.
+            lim 60 xcrun simctl spawn "$1" log show --last 2m --style compact --predicate 'process == "NexusVision"' 2>/dev/null | tail -40 || true
+          }
           # Garde-fous : sur les runners du dépôt public, `simctl launch` s'est déjà bloqué > 1 h.
           lim() { local s=$1; shift; perl -e 'alarm shift @ARGV; exec @ARGV' "$s" "$@"; }
-          launch() { lim 120 xcrun simctl launch --terminate-running-process "$@" || echo "::warning::lancement bloqué ou échoué : $*"; }
+          # v0.5 : lancement bloqué → pile du fil principal de l'app (processus hôte du simulateur, outil `sample`).
+          hang() {
+            local pid; pid=$(pgrep -n -f "NexusVision.app/NexusVision" || true)
+            [ -n "$pid" ] || { echo "processus NexusVision introuvable"; return 0; }
+            lim 40 sample "$pid" 3 -file "shots/blocage-$pid.txt" >/dev/null 2>&1 || true
+            [ -f "shots/blocage-$pid.txt" ] && awk '/Thread_[0-9]+.*(main-thread|DispatchQueue_1)/{p=1} p&&n<70{print;n++}' "shots/blocage-$pid.txt" || true
+          }
+          # v0.5 : une seule app à la fois sur le runner (l'app laissée ouverte sur l'autre simulateur saturait le
+          # processeur : l'iPhone restait sur un écran vide). On ferme l'app sur les deux simulateurs avant chaque lancement.
+          top5() { ps -Ao pid,pcpu,rss,comm | sort -k2 -nr | head -6 | cut -c1-140 || true; }
+          launch() {
+            lim 30 xcrun simctl terminate "$DEV" $BID >/dev/null 2>&1 || true
+            lim 30 xcrun simctl terminate "$PHONE" $BID >/dev/null 2>&1 || true
+            lim 120 xcrun simctl launch --terminate-running-process "$@" || { echo "::warning::lancement bloqué ou échoué : $*"; top5; hang; }
+          }
           shoot() { lim 60 xcrun simctl io "$1" screenshot "shots/$2.png" || echo "::warning::capture $2 impossible"; }
           for D in "$DEV" "$PHONE"; do
             xcrun simctl boot "$D" || true; xcrun simctl bootstatus "$D" -b
@@ -209,7 +258,13 @@ jobs:
           lim 30 xcrun simctl terminate "$DEV" $BID || true
           launch "$DEV" $BID -NexusDemo; sleep 6; shoot "$DEV" 3-ipad-demo-a
           sleep 4; shoot "$DEV" 4-ipad-demo-b; alive "$DEV" "démo iPad"
-          launch "$PHONE" $BID -NexusDemo; sleep 8; shoot "$PHONE" 5-iphone-demo; alive "$PHONE" "démo iPhone"
+          launch "$PHONE" $BID -NexusDemo; sleep 8; shoot "$PHONE" 5-iphone-demo; alive "$PHONE" "démo iPhone"; top5
+          # v0.5 (diagnostic) : même lancement en interface v0.4, pour isoler la coquille système.
+          lim 30 xcrun simctl terminate "$PHONE" $BID || true
+          xcrun simctl spawn "$PHONE" defaults write $BID nexus.system.classicInterface -bool YES
+          launch "$PHONE" $BID -NexusDemo; sleep 8; shoot "$PHONE" 5b-iphone-demo-v04; alive "$PHONE" "démo iPhone v0.4"
+          lim 30 xcrun simctl terminate "$PHONE" $BID || true
+          xcrun simctl spawn "$PHONE" defaults delete $BID nexus.system.classicInterface || true
           # 3b) Sous-titres simulés (v0.4, aucune autorisation micro en démo)
           lim 30 xcrun simctl terminate "$DEV" $BID || true
           launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo; sleep 8; shoot "$DEV" 6-ipad-sous-titres; alive "$DEV" "sous-titres"
@@ -217,6 +272,21 @@ jobs:
           launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo -NexusCaptionsSummary; sleep 9; shoot "$DEV" 7-ipad-resume-reunion
           lim 30 xcrun simctl terminate "$PHONE" $BID || true
           launch "$PHONE" $BID -NexusDemo -NexusCaptionsDemo -NexusCaptionsPanel; sleep 9; shoot "$PHONE" 8-iphone-transcription
+          # 3c) v0.5 système : accueil, applis ouvertes, plusieurs applis à l'écran, centre de contrôle, suggestion
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusHome; sleep 8; shoot "$DEV" 9-ipad-accueil; alive "$DEV" "accueil"
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusSwitcher; sleep 8; shoot "$DEV" 10-ipad-applis-ouvertes; alive "$DEV" "applis ouvertes"
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo -NexusWindows; sleep 9; shoot "$DEV" 11-ipad-multi-applis; alive "$DEV" "multi-applis"
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusControlCenter; sleep 8; shoot "$DEV" 12-ipad-centre-controle; alive "$DEV" "centre de contrôle"
+          lim 30 xcrun simctl terminate "$DEV" $BID || true
+          launch "$DEV" $BID -NexusDemo -NexusSpeechDemo; sleep 9; shoot "$DEV" 13-ipad-suggestion; alive "$DEV" "suggestion"
+          lim 30 xcrun simctl terminate "$PHONE" $BID || true
+          launch "$PHONE" $BID -NexusDemo -NexusHome; sleep 8; shoot "$PHONE" 14-iphone-accueil; alive "$PHONE" "accueil iPhone"
+          lim 30 xcrun simctl terminate "$PHONE" $BID || true
+          launch "$PHONE" $BID -NexusDemo -NexusWindows; sleep 8; shoot "$PHONE" 15-iphone-fenetre; alive "$PHONE" "fenêtre iPhone"
           lim 30 xcrun simctl terminate "$DEV" $BID || true
           lim 30 xcrun simctl terminate "$PHONE" $BID || true
           # 4) Vraies photos : pipeline complet (détecteur YOLOX, mains, contour) + capture diagnostic automatique
@@ -267,6 +337,7 @@ jobs:
               print("   perf", st.get("name"), "p50", round(float(st.get("p50", 0)), 1), "ms")
           PY
           done
+          [ -z "$FAILS" ] || { echo "::error::arrêts de l'app :$FAILS"; exit 1; }
       - name: Captures du simulateur
         if: always()
         uses: actions/upload-artifact@v4

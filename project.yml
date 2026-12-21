@@ -11,7 +11,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.4.0"
+    MARKETING_VERSION: "0.5.0"
     CURRENT_PROJECT_VERSION: "1"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     TARGETED_DEVICE_FAMILY: "1,2"
@@ -25,6 +25,23 @@ settings:
 packages:
   NexusCore:
     path: NexusCore
+  # v0.5 ia-locale — modèle local (Qwen3-VL) exécuté par MLX ; versions EXACTES (voir docs/v05/ia-locale.md).
+  # Code seulement (MIT / Apache-2.0) : les poids sont téléchargés par l'app, sur accord, depuis Hugging Face.
+  MLXSwiftLM:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    exactVersion: 2.30.6
+  MLXSwift:
+    url: https://github.com/ml-explore/mlx-swift
+    exactVersion: 0.30.6
+  SwiftTransformers:
+    url: https://github.com/huggingface/swift-transformers
+    exactVersion: 1.1.9
+  # v0.5 voix — WhisperKit (Argmax, licence MIT) : correction des sous-titres sur l'appareil. Version figée.
+  # Dépôt renommé argmax-oss-swift (ex-WhisperKit) ; produit « WhisperKit ». Modèles téléchargés par l'app,
+  # avec l'accord de l'utilisateur (rien n'est embarqué dans le bundle).
+  WhisperKit:
+    url: https://github.com/argmaxinc/argmax-oss-swift
+    exactVersion: 1.1.1
 
 targets:
   NexusVision:
@@ -48,6 +65,18 @@ targets:
     dependencies:
       - package: NexusCore
         product: NexusCore
+      # v0.5 ia-locale — MLX (seul `LocalVLMRuntime.swift` les importe).
+      - package: MLXSwiftLM
+        product: MLXVLM
+      - package: MLXSwiftLM
+        product: MLXLLM
+      - package: MLXSwiftLM
+        product: MLXLMCommon
+      - package: MLXSwift
+        product: MLX
+      # v0.5 voix
+      - package: WhisperKit
+        product: WhisperKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.nexusos.vision
@@ -72,8 +101,10 @@ targets:
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         NSCameraUsageDescription: "Nexus Vision analyse l'image de la caméra directement sur l'appareil pour suivre vos mains, l'objet que vous sélectionnez et le texte que vous demandez à lire. Si vous activez le suivi du regard (expérimental), la caméra avant observe aussi votre visage, uniquement pour estimer où vous regardez. Rien n'est envoyé, et rien n'est enregistré sauf si vous demandez une capture de diagnostic."
-        NSMicrophoneUsageDescription: "Nexus Vision utilise le micro seulement quand vous dictez une question ou activez les sous-titres en direct. Le son est transcrit sur l'appareil, jamais enregistré ni envoyé."
-        NSSpeechRecognitionUsageDescription: "La reconnaissance vocale transforme en texte, directement sur l'appareil, votre voix (dictée d'une question) ou les paroles autour de vous (sous-titres en direct), sans envoi ni enregistrement."
+        # v0.5 voix : + assistant vocal « Nexus ».
+        NSMicrophoneUsageDescription: "Nexus Vision utilise le micro seulement quand vous dictez une question, activez les sous-titres en direct ou l'assistant vocal « Nexus ». Le son est transcrit sur l'appareil, jamais enregistré ni envoyé."
+        # v0.5 voix : + assistant vocal.
+        NSSpeechRecognitionUsageDescription: "La reconnaissance vocale transforme en texte, directement sur l'appareil, votre voix (dictée d'une question, assistant vocal « Nexus ») ou les paroles autour de vous (sous-titres en direct), sans envoi ni enregistrement."
         NSMotionUsageDescription: "Nexus Vision utilise le gyroscope pour estimer les mouvements de l'appareil. Aucune donnée n'est enregistrée."
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
