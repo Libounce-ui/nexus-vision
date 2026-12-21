@@ -170,7 +170,7 @@ final class SystemShell: ObservableObject {
             }
             .store(in: &cancellables)
         // Calibration du regard : la coquille s'efface.
-        model.gaze.$calibrationStep
+        model.gaze.$calibrationUI // v0.5 intégration : GazeService v0.5 (lot 3) publie calibrationUI
             .map { $0 != nil }
             .removeDuplicates()
             .sink { [weak self] calibrating in
