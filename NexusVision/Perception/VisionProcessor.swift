@@ -881,8 +881,10 @@ final class VisionProcessor {
                 autoreleasepool {
                     let reading: TextReading
                     if let crop = crop {
-                        reading = reader.recognize(crop: crop, region: job.region, isWholeImage: job.isWholeImage,
-                                                   mirrored: job.mirrored, requestedAt: job.requestedAt)
+                        var read = reader.recognize(crop: crop, region: job.region, isWholeImage: job.isWholeImage,
+                                                    mirrored: job.mirrored, requestedAt: job.requestedAt)
+                        read.image = ReadingImage(image: crop)   // v0.5 ia-locale (RAM seulement)
+                        reading = read
                     } else {
                         reading = .failed("Zone trop petite pour lire du texte : rapprochez l'objet.",
                                           region: job.region, isWholeImage: job.isWholeImage,

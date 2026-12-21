@@ -30,6 +30,7 @@ struct SettingsView: View {
                 analysisSection
                 handsSection
                 assistantSection
+                LocalModelSettingsSection()   // v0.5 ia-locale
                 CaptionsSettingsSection(service: model.captions)
                 displaySection
                 cameraSection
@@ -364,6 +365,9 @@ struct SettingsView: View {
         Section {
             PrivacyRow(icon: "cpu", title: "100 % sur l'appareil",
                        detail: "Mains, objets, texte lu, réponses de l'IA Apple et sous-titres sont calculés localement. Aucune connexion réseau, aucun compte.")
+            // v0.5 ia-locale
+            PrivacyRow(icon: "arrow.down.circle", title: "Modèle local : un seul téléchargement, sur accord",
+                       detail: "Le modèle d'IA locale (IA locale ci-dessus) se télécharge une fois, quand vous l'acceptez, depuis Hugging Face, qui ne voit que votre adresse IP. Ensuite il fonctionne hors ligne : images, questions et réponses ne quittent pas l'appareil.")
             PrivacyRow(icon: "externaldrive.badge.xmark", title: "Rien n'est enregistré",
                        detail: "Aucune photo, vidéo ni journal automatique. Restent sur l'appareil : ces réglages, votre consentement, les objets appris (empreintes numériques, sans image) et les captures diagnostic que vous demandez — tous supprimables ici.")
             PrivacyRow(icon: "memorychip", title: "Mémoire de 5 secondes",

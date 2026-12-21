@@ -25,6 +25,17 @@ settings:
 packages:
   NexusCore:
     path: NexusCore
+  # v0.5 ia-locale — modèle local (Qwen3-VL) exécuté par MLX ; versions EXACTES (voir docs/v05/ia-locale.md).
+  # Code seulement (MIT / Apache-2.0) : les poids sont téléchargés par l'app, sur accord, depuis Hugging Face.
+  MLXSwiftLM:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    exactVersion: 2.30.6
+  MLXSwift:
+    url: https://github.com/ml-explore/mlx-swift
+    exactVersion: 0.30.6
+  SwiftTransformers:
+    url: https://github.com/huggingface/swift-transformers
+    exactVersion: 1.1.9
 
 targets:
   NexusVision:
@@ -48,6 +59,15 @@ targets:
     dependencies:
       - package: NexusCore
         product: NexusCore
+      # v0.5 ia-locale — MLX (seul `LocalVLMRuntime.swift` les importe).
+      - package: MLXSwiftLM
+        product: MLXVLM
+      - package: MLXSwiftLM
+        product: MLXLLM
+      - package: MLXSwiftLM
+        product: MLXLMCommon
+      - package: MLXSwift
+        product: MLX
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.nexusos.vision
