@@ -137,6 +137,7 @@ struct SystemStatusBar: View {
             // Le témoin caméra (et la sortie des modes photo / simulation) reste un bouton à part.
             ModeBadge()
             CaptionsMicIndicator(service: model.captions)
+            AssistantMicIndicator(assistant: model.voiceAssistant)   // v0.5 intégration — témoin micro de l'assistant (lot 2)
             if !model.analysisEnabled {
                 Button {
                     system.run(.toggleAnalysis)

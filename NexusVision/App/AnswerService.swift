@@ -699,6 +699,8 @@ final class QuestionDictation: ObservableObject {
     private var savedCategory: AVAudioSession.Category?
     private var savedMode: AVAudioSession.Mode = .default
     private var savedOptions: AVAudioSession.CategoryOptions = []
+    /// v0.5 voix — abonnement au micro partagé (AudioHub) pendant la dictée.
+    private var hubToken: AudioHubToken?
 
     /// Les autorisations micro et reconnaissance vocale sont déclarées dans l'Info.plist (sinon iOS
     /// arrêterait l'app à la demande d'autorisation).
@@ -766,41 +768,24 @@ final class QuestionDictation: ObservableObject {
         }
         onWillStart?()
 
-        let session = AVAudioSession.sharedInstance()
-        savedCategory = session.category
-        savedMode = session.mode
-        savedOptions = session.categoryOptions
-        do {
-            try session.setCategory(.record, mode: .measurement, options: [.duckOthers])
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
-        } catch {
-            message = "Micro indisponible : \(error.localizedDescription)"
-            restoreAudioSession()
-            return
-        }
-
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.requiresOnDeviceRecognition = true
         request.taskHint = .dictation
         request.addsPunctuation = true
 
-        let engine = AVAudioEngine()
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else {
-            message = "Micro indisponible."
-            restoreAudioSession()
-            return
-        }
-        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.makeTap(request: request))
-        engine.prepare()
+        // v0.5 voix — micro partagé (AudioHub) au lieu d'un AVAudioEngine et d'une session propres : les
+        // sous-titres et l'assistant vocal restent ouverts pendant la dictée.
         do {
-            try engine.start()
+            hubToken = try AudioHub.shared.attach(AudioHub.Client(
+                name: "dictée",
+                onBuffer: Self.makeHubFeeder(request: request),
+                onStopped: { [weak self] _ in
+                    self?.hubToken = nil
+                    self?.finish(deliver: true)
+                }))
         } catch {
-            input.removeTap(onBus: 0)
             message = "Micro indisponible : \(error.localizedDescription)"
-            restoreAudioSession()
             return
         }
 
@@ -808,7 +793,6 @@ final class QuestionDictation: ObservableObject {
         let current = token
         self.recognizer = recognizer
         self.request = request
-        self.audioEngine = engine
         task = recognizer.recognitionTask(with: request,
                                           resultHandler: Self.makeResultHandler(owner: self, token: current))
         partialText = ""
@@ -843,6 +827,14 @@ final class QuestionDictation: ObservableObject {
 
     /// Bloc du micro (fil audio) : transmet les échantillons à la reconnaissance, rien d'autre.
     nonisolated private static func makeTap(request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
+        return { buffer, _ in
+            request.append(buffer)
+        }
+    }
+
+    /// v0.5 voix — même rôle, pour le micro partagé.
+    nonisolated private static func makeHubFeeder(request: SFSpeechAudioBufferRecognitionRequest)
+        -> @Sendable (AVAudioPCMBuffer, Double) -> Void {
         return { buffer, _ in
             request.append(buffer)
         }
@@ -901,6 +893,11 @@ final class QuestionDictation: ObservableObject {
             engine.stop()
             engine.inputNode.removeTap(onBus: 0)
         }
+        // v0.5 voix — micro partagé : on se désabonne (la session audio est rendue par AudioHub).
+        if let hubToken {
+            AudioHub.shared.detach(hubToken)
+            self.hubToken = nil
+        }
         request?.endAudio()
         task?.cancel()
         audioEngine = nil
@@ -909,7 +906,7 @@ final class QuestionDictation: ObservableObject {
         recognizer = nil
         isListening = false
         token += 1
-        if wasListening { restoreAudioSession() }
+        if wasListening && savedCategory != nil { restoreAudioSession() }   // v0.5 voix : seulement sans AudioHub
         let callback = onFinish
         onFinish = nil
         if deliver, wasListening, !text.isEmpty {
@@ -925,4 +922,11 @@ final class QuestionDictation: ObservableObject {
         }
         savedCategory = nil
     }
+}
+
+// MARK: - v0.5 voix
+
+extension AnswerService {
+    /// v0.5 voix — moteur d'IA locale partagé avec l'assistant vocal (`AssistantService`).
+    var assistantEngine: any AnswerEngine { engine }
 }

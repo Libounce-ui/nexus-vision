@@ -35,6 +35,9 @@ struct SettingsView: View {
                 // v0.5 système : « Affichage et performance » et « Diagnostic » ont rejoint l'espace Développeur
                 // (lien dans cette section) ; displaySection / diagnosticSection restent définies ci-dessous.
                 SystemSettingsSection(onCloseSettings: { dismiss() })
+                // v0.5 voix — assistant vocal et correction Whisper des sous-titres.
+                AssistantSettingsSection(assistant: model.voiceAssistant, onNeedsConsent: { dismiss() })
+                SpeechModelSettingsSection(manager: SpeechModelManager.shared)
                 cameraSection
                 GazeSettingsSection(
                     gaze: model.gaze,
@@ -376,6 +379,9 @@ struct SettingsView: View {
                        detail: "Un court contexte (mains, objet suivi, mouvement) reste en mémoire vive 5 s, puis est effacé. Il est purgé à l'arrêt et en arrière-plan.")
             PrivacyRow(icon: "mic.slash", title: "Micro seulement à votre demande",
                        detail: "Dictée d'une question ou sous-titres : témoin rouge visible, transcription sur l'appareil, voix non distinguées, texte effacé à l'arrêt et en arrière-plan.")
+            // v0.5 voix
+            PrivacyRow(icon: "waveform", title: "Assistant vocal : avec votre accord",
+                       detail: "Écoute du mot « Nexus » seulement si vous l'activez, témoin visible, transcription et réponses sur l'appareil, voix non identifiées, rien d'enregistré ; tout s'arrête en arrière-plan. Le modèle Whisper facultatif se télécharge une fois, avec votre accord.")
             PrivacyRow(icon: "eye", title: "Suivi du regard : votre visage seulement",
                        detail: "Option expérimentale, avec votre accord : la caméra avant estime où VOUS regardez. Aucune image n'est gardée ; seuls des nombres de calibration, effaçables.")
             PrivacyRow(icon: "eye.slash", title: "Pas de reconnaissance de personnes",

@@ -328,6 +328,8 @@ final class AppModel: ObservableObject {
     let browser: BrowserController
     /// v0.5 système — coquille « OS » (applis ouvertes, accueil, sélecteur, suggestions, gestes, raccourcis).
     let system: SystemShell
+    /// v0.5 voix — assistant vocal permanent (« Nexus », appui ou geste ; sur l'appareil, rien d'enregistré).
+    let voiceAssistant: AssistantService
     private let objectTracker = ObjectTracker()
     /// v0.4 — pincement maintenu et pointage du doigt (NexusCore, testé).
     private let gestureEngine = SelectionGestureEngine()
@@ -476,6 +478,7 @@ final class AppModel: ObservableObject {
         captions = CaptionService()
         browser = BrowserController() // v0.5 navigateur
         system = SystemShell()   // v0.5 système
+        voiceAssistant = AssistantService()   // v0.5 voix
         synthesizer = AVSpeechSynthesizer()
         lightHaptic = UIImpactFeedbackGenerator(style: .light)
         softHaptic = UIImpactFeedbackGenerator(style: .soft)
@@ -552,12 +555,16 @@ final class AppModel: ObservableObject {
         answers.speak = { [weak self] text in self?.speak(text) }
         answers.stopSpeaking = { [weak self] in self?.synthesizer.stopSpeaking(at: .immediate) }
 
-        // v0.4 — un seul usage du micro à la fois : la dictée d'une question met les sous-titres en pause,
-        // l'ouverture des sous-titres annule une dictée en cours.
-        captions.onWillStartMicrophone = { [weak self] in self?.answers.dictation.cancel() }
-        answers.dictation.onWillStart = { [weak self] in
-            self?.captions.pause(reason: "Pause pendant la dictée d'une question")
+        // v0.5 voix — micro partagé (AudioHub) : sous-titres, dictée et assistant écoutent en même temps
+        // (remplace la pause mutuelle de la v0.4). Image de la caméra pour l'IA locale, si elle sait la lire.
+        voiceAssistant.imageProvider = { [weak self] completion in
+            guard let self, !self.isDemo, !self.isPhotoMode else {
+                completion(nil)
+                return
+            }
+            self.vision.requestSnapshot(completion)
         }
+        connectVoice()
         // Résumé de réunion par l'IA locale (bouton « Résumer » du panneau des sous-titres).
         captions.summarize = { [weak self] text in
             await self?.answers.summarizeTranscript(text)
@@ -1605,6 +1612,7 @@ final class AppModel: ObservableObject {
     /// Pincement maintenu (0,35 s) ou index pointé (0,8 s) : état affiché à chaque image, action quand le
     /// geste aboutit. `gestureTime` : horloge des images ; `now` : horloge de la scène.
     private func updateGestures(hands: [TrackedHand], gestureTime: Double, now t: Double) {
+        voiceAssistant.handleHands(hands, now: gestureTime)   // v0.5 voix — pincement pouce-majeur = parler
         var state = SelectionGestureState.idle
         var action: SelectionGestureAction?
         if pinchToSelect || pointToSelect {

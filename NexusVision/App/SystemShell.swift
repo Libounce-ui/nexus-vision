@@ -419,7 +419,9 @@ final class SystemShell: ObservableObject {
             if !model.captions.isPresented { model.captions.start() }
             stack.setRunning(.captions, true)
         case .assistant:
-            withAnimation(SystemMotion.window) { _ = stack.open(id) }
+            // v0.5 intégration : l'assistant (lot 2) est un service d'écoute avec sa bulle (AssistantOverlay) ;
+            // il n'ouvre pas de fenêtre (sinon la console serait masquée tant qu'il écoute).
+            if !model.voiceAssistant.isOn { model.voiceAssistant.toggleListening() }
         case .browser:
             withAnimation(SystemMotion.window) { _ = stack.open(id) }
             model.browser.show() // v0.5 intégration
@@ -453,6 +455,7 @@ final class SystemShell: ObservableObject {
             if model.gazeActive { model.toggleGazeMode() }
             stack.setRunning(.gaze, false)
         case .assistant:
+            model.voiceAssistant.stop() // v0.5 intégration
             withAnimation(SystemMotion.window) { _ = stack.close(id) }
         case .browser:
             withAnimation(SystemMotion.window) { _ = stack.close(id) }

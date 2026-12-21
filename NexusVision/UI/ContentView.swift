@@ -109,6 +109,13 @@ struct MainHUDView: View {
                         .frame(maxHeight: .infinity, alignment: .bottom)
                 }
 
+                // v0.5 voix — assistant vocal : orbe (toucher = écoute, maintenir = parler) et bulle compacte,
+                // visibles aussi caméra coupée (l'orbe sert de témoin tant que l'écoute est active).
+                AssistantOverlay(assistant: model.voiceAssistant,
+                                 alignment: isShort ? .top : .trailing,
+                                 compact: !isRegular)
+                    .padding(.top, isShort ? 4 : 0)
+
                 // v0.4 — calibration du regard : plein écran, au-dessus de tout (seulement pendant la calibration).
                 if model.gazeActive {
                     GazeCalibrationView(gaze: model.gaze)

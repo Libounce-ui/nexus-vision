@@ -36,6 +36,12 @@ packages:
   SwiftTransformers:
     url: https://github.com/huggingface/swift-transformers
     exactVersion: 1.1.9
+  # v0.5 voix — WhisperKit (Argmax, licence MIT) : correction des sous-titres sur l'appareil. Version figée.
+  # Dépôt renommé argmax-oss-swift (ex-WhisperKit) ; produit « WhisperKit ». Modèles téléchargés par l'app,
+  # avec l'accord de l'utilisateur (rien n'est embarqué dans le bundle).
+  WhisperKit:
+    url: https://github.com/argmaxinc/argmax-oss-swift
+    exactVersion: 1.1.1
 
 targets:
   NexusVision:
@@ -68,6 +74,9 @@ targets:
         product: MLXLMCommon
       - package: MLXSwift
         product: MLX
+      # v0.5 voix
+      - package: WhisperKit
+        product: WhisperKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.nexusos.vision
@@ -92,8 +101,10 @@ targets:
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         NSCameraUsageDescription: "Nexus Vision analyse l'image de la caméra directement sur l'appareil pour suivre vos mains, l'objet que vous sélectionnez et le texte que vous demandez à lire. Si vous activez le suivi du regard (expérimental), la caméra avant observe aussi votre visage, uniquement pour estimer où vous regardez. Rien n'est envoyé, et rien n'est enregistré sauf si vous demandez une capture de diagnostic."
-        NSMicrophoneUsageDescription: "Nexus Vision utilise le micro seulement quand vous dictez une question ou activez les sous-titres en direct. Le son est transcrit sur l'appareil, jamais enregistré ni envoyé."
-        NSSpeechRecognitionUsageDescription: "La reconnaissance vocale transforme en texte, directement sur l'appareil, votre voix (dictée d'une question) ou les paroles autour de vous (sous-titres en direct), sans envoi ni enregistrement."
+        # v0.5 voix : + assistant vocal « Nexus ».
+        NSMicrophoneUsageDescription: "Nexus Vision utilise le micro seulement quand vous dictez une question, activez les sous-titres en direct ou l'assistant vocal « Nexus ». Le son est transcrit sur l'appareil, jamais enregistré ni envoyé."
+        # v0.5 voix : + assistant vocal.
+        NSSpeechRecognitionUsageDescription: "La reconnaissance vocale transforme en texte, directement sur l'appareil, votre voix (dictée d'une question, assistant vocal « Nexus ») ou les paroles autour de vous (sous-titres en direct), sans envoi ni enregistrement."
         NSMotionUsageDescription: "Nexus Vision utilise le gyroscope pour estimer les mouvements de l'appareil. Aucune donnée n'est enregistrée."
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false

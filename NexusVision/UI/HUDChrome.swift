@@ -47,6 +47,7 @@ struct TopStatusBar: View {
             }
             ModeBadge()
             CaptionsMicIndicator(service: model.captions)
+            AssistantMicIndicator(assistant: model.voiceAssistant)   // v0.5 voix — témoin micro de l'assistant
             if !model.analysisEnabled {
                 Label("En pause", systemImage: "pause.fill")
                     .font(.hud(.caption, weight: .semibold))

@@ -27,7 +27,7 @@ struct SystemAppContent: View {
     static func providesOwnChrome(_ id: NexusAppID) -> Bool {
         switch id {
         // v0.5 intégration : BrowserLayer (lot 5) est posé par MainHUDView avec son propre cadre.
-        case .browser: return true
+        case .browser, .assistant: return true
         default: return false
         }
     }
@@ -36,7 +36,8 @@ struct SystemAppContent: View {
         switch id {
         case .assistant:
             // BRANCHEMENT lot 2 : AssistantView du lot « voix » à la place du remplaçant.
-            AssistantPlaceholderView()
+            // v0.5 intégration : la conversation s'affiche dans AssistantOverlay (lot 2, MainHUDView).
+            EmptyView()
         case .browser:
             // v0.5 intégration : les fenêtres web sont dessinées par BrowserLayer dans MainHUDView (une seule instance).
             EmptyView()
