@@ -234,7 +234,14 @@ jobs:
             lim 40 sample "$pid" 3 -file "shots/blocage-$pid.txt" >/dev/null 2>&1 || true
             [ -f "shots/blocage-$pid.txt" ] && awk '/Thread_[0-9]+.*(main-thread|DispatchQueue_1)/{p=1} p&&n<70{print;n++}' "shots/blocage-$pid.txt" || true
           }
-          launch() { lim 120 xcrun simctl launch --terminate-running-process "$@" || { echo "::warning::lancement bloqué ou échoué : $*"; hang; }; }
+          # v0.5 : une seule app à la fois sur le runner (l'app laissée ouverte sur l'autre simulateur saturait le
+          # processeur : l'iPhone restait sur un écran vide). On ferme l'app sur les deux simulateurs avant chaque lancement.
+          top5() { ps -Ao pid,pcpu,rss,comm | sort -k2 -nr | head -6 | cut -c1-140 || true; }
+          launch() {
+            lim 30 xcrun simctl terminate "$DEV" $BID >/dev/null 2>&1 || true
+            lim 30 xcrun simctl terminate "$PHONE" $BID >/dev/null 2>&1 || true
+            lim 120 xcrun simctl launch --terminate-running-process "$@" || { echo "::warning::lancement bloqué ou échoué : $*"; top5; hang; }
+          }
           shoot() { lim 60 xcrun simctl io "$1" screenshot "shots/$2.png" || echo "::warning::capture $2 impossible"; }
           for D in "$DEV" "$PHONE"; do
             xcrun simctl boot "$D" || true; xcrun simctl bootstatus "$D" -b
@@ -251,7 +258,7 @@ jobs:
           lim 30 xcrun simctl terminate "$DEV" $BID || true
           launch "$DEV" $BID -NexusDemo; sleep 6; shoot "$DEV" 3-ipad-demo-a
           sleep 4; shoot "$DEV" 4-ipad-demo-b; alive "$DEV" "démo iPad"
-          launch "$PHONE" $BID -NexusDemo; sleep 8; shoot "$PHONE" 5-iphone-demo; alive "$PHONE" "démo iPhone"
+          launch "$PHONE" $BID -NexusDemo; sleep 8; shoot "$PHONE" 5-iphone-demo; alive "$PHONE" "démo iPhone"; top5
           # v0.5 (diagnostic) : même lancement en interface v0.4, pour isoler la coquille système.
           lim 30 xcrun simctl terminate "$PHONE" $BID || true
           xcrun simctl spawn "$PHONE" defaults write $BID nexus.system.classicInterface -bool YES
