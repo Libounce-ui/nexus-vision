@@ -199,7 +199,7 @@ jobs:
           # v0.5 : un arrêt n'interrompt plus la série (rapport de plantage récupéré) ; échec signalé à la fin.
           FAILS=""
           crashlog() {
-            local f; f=$(ls -t ~/Library/Logs/DiagnosticReports/NexusVision* 2>/dev/null | head -1)
+            local f; f=$(ls -t ~/Library/Logs/DiagnosticReports/NexusVision* 2>/dev/null | head -1 || true)
             [ -n "$f" ] || { echo "aucun rapport de plantage NexusVision"; return 0; }
             cp "$f" "shots/plantage-$(echo "$1" | tr ' /' '__').ips" || true
             python3 - "$f" <<'PY' || head -c 6000 "$f"
@@ -227,7 +227,14 @@ jobs:
           }
           # Garde-fous : sur les runners du dépôt public, `simctl launch` s'est déjà bloqué > 1 h.
           lim() { local s=$1; shift; perl -e 'alarm shift @ARGV; exec @ARGV' "$s" "$@"; }
-          launch() { lim 120 xcrun simctl launch --terminate-running-process "$@" || echo "::warning::lancement bloqué ou échoué : $*"; }
+          # v0.5 : lancement bloqué → pile du fil principal de l'app (processus hôte du simulateur, outil `sample`).
+          hang() {
+            local pid; pid=$(pgrep -n -f "NexusVision.app/NexusVision" || true)
+            [ -n "$pid" ] || { echo "processus NexusVision introuvable"; return 0; }
+            lim 40 sample "$pid" 3 -file "shots/blocage-$pid.txt" >/dev/null 2>&1 || true
+            [ -f "shots/blocage-$pid.txt" ] && awk '/Thread_[0-9]+.*(main-thread|DispatchQueue_1)/{p=1} p&&n<70{print;n++}' "shots/blocage-$pid.txt" || true
+          }
+          launch() { lim 120 xcrun simctl launch --terminate-running-process "$@" || { echo "::warning::lancement bloqué ou échoué : $*"; hang; }; }
           shoot() { lim 60 xcrun simctl io "$1" screenshot "shots/$2.png" || echo "::warning::capture $2 impossible"; }
           for D in "$DEV" "$PHONE"; do
             xcrun simctl boot "$D" || true; xcrun simctl bootstatus "$D" -b
@@ -245,6 +252,12 @@ jobs:
           launch "$DEV" $BID -NexusDemo; sleep 6; shoot "$DEV" 3-ipad-demo-a
           sleep 4; shoot "$DEV" 4-ipad-demo-b; alive "$DEV" "démo iPad"
           launch "$PHONE" $BID -NexusDemo; sleep 8; shoot "$PHONE" 5-iphone-demo; alive "$PHONE" "démo iPhone"
+          # v0.5 (diagnostic) : même lancement en interface v0.4, pour isoler la coquille système.
+          lim 30 xcrun simctl terminate "$PHONE" $BID || true
+          xcrun simctl spawn "$PHONE" defaults write $BID nexus.system.classicInterface -bool YES
+          launch "$PHONE" $BID -NexusDemo; sleep 8; shoot "$PHONE" 5b-iphone-demo-v04; alive "$PHONE" "démo iPhone v0.4"
+          lim 30 xcrun simctl terminate "$PHONE" $BID || true
+          xcrun simctl spawn "$PHONE" defaults delete $BID nexus.system.classicInterface || true
           # 3b) Sous-titres simulés (v0.4, aucune autorisation micro en démo)
           lim 30 xcrun simctl terminate "$DEV" $BID || true
           launch "$DEV" $BID -NexusDemo -NexusCaptionsDemo; sleep 8; shoot "$DEV" 6-ipad-sous-titres; alive "$DEV" "sous-titres"
